@@ -1,0 +1,95 @@
+# DruidReady
+
+A ready check for druids in **World of Warcraft: Forever**. A small window shows, out of combat, what is still missing before the next pull. If everything is fine, it stays hidden.
+
+The addon is only active on druids. It is available in English and German.
+
+## Installation
+
+Copy the `DruidReady` folder to `World of Warcraft\_forever_\Interface\AddOns\` and restart the game. After an update, `/reload` is enough.
+
+## What it checks
+
+### Buffs
+
+| Check | Solo | In a group |
+|---|---|---|
+| Mark of the Wild | on yourself | on all members |
+| Thorns | on yourself | on tanks only |
+| "Well Fed" food buff (+5% experience) | on yourself | on yourself |
+
+- A buff is reported when it is missing or about to run out. "About to run out" means that at most 20% of its duration is left, but never more than 5 minutes.
+- Buffs you have not learned yet are not checked.
+- A member counts as a tank if they have the tank role, are assigned as main tank, or were marked with `/druidready tank`.
+- The food buff is not checked at the maximum level, because there is no experience to gain.
+
+### Group
+
+- Members who are dead, offline or too far away are listed with their status.
+- If you have the healer role and are in a combat form (cat, bear, moonkin), a hint appears.
+
+### Shopping hints
+
+These appear while you can still go shopping: in cities and inns, and in a group outside of instances. There are none inside a dungeon.
+
+- **Water:** fewer than 10 drinks in your bags
+- **Reagents:** no reagent for Rebirth or for the group buff (Gift of the Wild), each matching the highest rank you know
+- **Mana potions:** none in your bags, only in a group
+
+## The window
+
+- **Left-click** a buff icon to cast the buff on that member.
+- **Right-click** the Mark icon to cast Gift of the Wild, if you know it.
+- A faded icon means that the target is out of range.
+- Drag the window with the left mouse button to move it. Its position is saved.
+- The **X** hides it until after the next fight.
+- It lists up to 10 members, with the number of further ones below.
+
+### When it stays hidden
+
+- in combat
+- while mounted or on a flight path
+- while you are dead
+- after closing it with the X, until the next fight is over
+
+In cities and inns it only shows shopping hints. You can change this in the options.
+
+### Ready checks
+
+When someone starts a ready check (`/readycheck`) and something is missing, the window appears even if you closed it, are mounted or are in a city. A sound follows about one second later. If nothing is missing, it stays silent. Nothing happens in combat, on a flight path or while you are dead. The addon never answers the ready check for you.
+
+## Commands
+
+`/dready` is short for `/druidready`.
+
+| Command | Effect |
+|---|---|
+| `/druidready` | opens the options |
+| `/druidready show` | forces the window on; enter it again to switch back |
+| `/druidready tank` | marks your target as a tank or removes the mark; lasts until the next `/reload` or logout |
+| `/druidready reset` | resets the window position |
+| `/druidready status` | prints diagnostics to the chat |
+
+The commands are not available in combat.
+
+## Options
+
+All options are on by default.
+
+- Check my own Mark and Thorns when solo
+- In cities and inns, only show what to buy
+- Check Thorns on tanks in a group
+- Check my food buff (+5% experience)
+- Check reagents
+- Check water and mana potions before the dungeon
+- Play a sound on a ready check if something is missing
+
+## Known limitations
+
+- The addon shows nothing in combat. Forever heavily restricts addon access to combat data.
+- The experience bonus from food is marked as hidden in the game. The addon therefore checks the visible "Well Fed" buff. A few foods make you well fed without giving the bonus.
+- If the addon cannot read a member's buffs, it does not report them as missing.
+
+## License
+
+[MIT](LICENSE), Copyright (c) 2026 Björn Engels

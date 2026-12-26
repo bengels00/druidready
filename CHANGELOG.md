@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to DruidReady, newest version first.
+
+## 0.1.5 – 2026-12-26
+
+### Added
+- Hint when your own food buff (+5% experience) is missing or about to end: solo, in a group and in dungeons. Can be turned off.
+- `/druidready status` also shows the food buff.
+
+## 0.1.4 – 2026-12-26
+
+### Added
+- Your own Thorns are checked when you are not in a group.
+
+### Changed
+- The option for your own Mark now also covers your own Thorns. The Thorns option for tanks was renamed accordingly.
+
+## 0.1.3 – 2026-12-26
+
+### Added
+- On a ready check, the window comes back if something is missing, even after you closed it.
+- A sound plays along with it. Can be turned off.
+
+## 0.1.2 – 2026-12-25
+
+### Changed
+- Shopping hints (water, reagents, mana potions) appear before the dungeon instead of inside it: in cities, in inns and in a group outside of instances.
+- The water warning appears below 10 drinks instead of 5.
+
+## 0.1.1 – 2026-12-25
+
+### Removed
+- Mana display.
+
+## 0.1.0 – 2026-12-25
+
+### Added
+- First version: checks Mark of the Wild, Thorns on tanks, reagents, water and mana potions, with hints about dead, offline or distant members and about being in the wrong form.
+- Buffs can be cast by clicking in the window.

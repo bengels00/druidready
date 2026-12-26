@@ -1,0 +1,40 @@
+# Operating system
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# Lua
+.luarc.json
+.luacheckcache
+luac.out
+*.luac
+
+# Addon packages (e.g. BigWigs Packager)
+.release/
+*.zip
+*.7z
+*.rar
+
+# Credentials, e.g. API keys for publishing
+.env
+.env.*
+
+# Temporary files and backups
+*.bak
+*.orig
+*.rej
+*.tmp
+*.log

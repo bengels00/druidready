@@ -1,0 +1,285 @@
+local _, ns = ...
+local L = ns.L
+
+-- Spell ranks, lowest first.
+local MARK = { 1126, 5232, 6756, 5234, 8907, 9884, 9885 }
+local GIFT = { 21849, 21850 }
+local THORNS = { 467, 782, 1075, 8914, 9756, 9910 }
+-- Every food with the 5% kill experience bonus leaves a buff of this name. The bonus itself
+-- is a separate hidden aura (1243969), so it cannot be checked directly.
+local WELL_FED = { 19705 }
+local REBIRTH = { 20484, 20739, 20742, 20747, 20748 }
+
+local GIFT_REAGENT = { [21849] = 17021, [21850] = 17026 }
+local REBIRTH_REAGENT = { [20484] = 17034, [20739] = 17035, [20742] = 17036, [20747] = 17037, [20748] = 17038 }
+
+local MANA_POTIONS = { 2455, 3385, 3827, 6149, 13443, 13444 }
+local DRINK_SPELLS = { 430, 431, 432, 1133, 1135, 1137, 22734 }
+
+local MIN_DRINKS = 10
+local MAX_BUFF_AURAS = 60
+
+-- Cat, Bear, Dire Bear and the Moonkin forms. Travel forms are normal between pulls.
+local COMBAT_FORMS = { [1] = true, [5] = true, [8] = true, [31] = true, [35] = true }
+
+local auraCache = {}
+local bagCache
+ns.manualTanks = {}
+
+-- Returns nil instead of a secret value. Comparing a secret raises an error.
+local function Plain(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return value
+end
+ns.Plain = Plain
+
+local function HighestKnown(ranks)
+    for i = #ranks, 1, -1 do
+        if C_SpellBook.IsSpellKnown(ranks[i]) then return ranks[i] end
+    end
+end
+
+function ns.UpdateSpells()
+    ns.markID = HighestKnown(MARK)
+    ns.giftID = HighestKnown(GIFT)
+    ns.thornsID = HighestKnown(THORNS)
+    ns.rebirthID = HighestKnown(REBIRTH)
+end
+
+-- Aura matching works by ID and by localized name, so ranks missing above still count.
+local matcher
+local function BuildMatcher()
+    local ids, names = {}, {}
+    local function Add(key, ranks)
+        for _, id in ipairs(ranks) do
+            ids[id] = key
+            local name = C_Spell.GetSpellName(id)
+            if name then names[name] = key end
+        end
+    end
+    Add("mark", MARK)
+    Add("mark", GIFT)
+    Add("thorns", THORNS)
+    Add("food", WELL_FED)
+    return { ids = ids, names = names }
+end
+
+-- Returns whether anything was cached. Without a unit, everything is dropped.
+function ns.InvalidateAuras(unit)
+    if not unit then
+        wipe(auraCache)
+        return true
+    end
+    local known = auraCache[unit] ~= nil
+    auraCache[unit] = nil
+    return known
+end
+
+function ns.InvalidateBags()
+    bagCache = nil
+end
+
+local function AurasAreSecret()
+    return C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret()
+end
+
+-- { known = bool, mark = { expires, duration }, thorns = { ... }, food = { ... } }
+local function ScanAuras(unit)
+    local cached = auraCache[unit]
+    if cached then return cached end
+    if AurasAreSecret() then return { known = false } end
+
+    matcher = matcher or BuildMatcher()
+    local result = { known = true }
+    for index = 1, MAX_BUFF_AURAS do
+        local aura = C_UnitAuras.GetAuraDataByIndex(unit, index, "HELPFUL")
+        if not aura then break end
+        local spellID, name = Plain(aura.spellId), Plain(aura.name)
+        if not spellID then
+            result.known = false
+        else
+            local key = matcher.ids[spellID] or (name and matcher.names[name])
+            if key then
+                result[key] = {
+                    expires = Plain(aura.expirationTime) or 0,
+                    duration = Plain(aura.duration) or 0,
+                }
+            end
+        end
+    end
+    if result.known then auraCache[unit] = result end
+    return result
+end
+
+-- Returns "ok", "missing", "expiring" (plus seconds left) or "unknown".
+local function BuffState(unit, key)
+    local auras = ScanAuras(unit)
+    local buff = auras[key]
+    if not buff then return auras.known and "missing" or "unknown" end
+    if buff.expires <= 0 then return "ok" end
+    local left = buff.expires - GetTime()
+    if left <= 0 then return "missing" end
+    if left <= math.min(300, buff.duration * 0.2) then return "expiring", left end
+    return "ok"
+end
+ns.BuffState = BuffState
+
+local function GroupUnits()
+    local units = {}
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do units[#units + 1] = "raid" .. i end
+    else
+        units[1] = "player"
+        if IsInGroup() then
+            for i = 1, 4 do
+                if UnitExists("party" .. i) then units[#units + 1] = "party" .. i end
+            end
+        end
+    end
+    return units
+end
+ns.GroupUnits = GroupUnits
+
+local function Role(unit)
+    return Plain(UnitGroupRolesAssigned(unit)) or "NONE"
+end
+
+local function IsTank(unit, name)
+    return Role(unit) == "TANK"
+        or (name and ns.manualTanks[name])
+        or (GetPartyAssignment and Plain(GetPartyAssignment("MAINTANK", unit)))
+        or false
+end
+
+local function ItemName(id)
+    return C_Item.GetItemNameByID(id) or L.ITEM:format(id)
+end
+
+local function ScanBags()
+    if bagCache then return bagCache end
+    local drinkNames = {}
+    for _, id in ipairs(DRINK_SPELLS) do
+        local name = C_Spell.GetSpellName(id)
+        if name then drinkNames[name] = true end
+    end
+    local drinkItems, drinks = {}, 0
+    for bag = 0, 4 do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local id = C_Container.GetContainerItemID(bag, slot)
+            if id and not drinkItems[id] then
+                local spellName = C_Item.GetItemSpell(id)
+                if spellName and drinkNames[spellName] then
+                    drinkItems[id] = true
+                    drinks = drinks + C_Item.GetItemCount(id)
+                end
+            end
+        end
+    end
+    local potions = 0
+    for _, id in ipairs(MANA_POTIONS) do potions = potions + C_Item.GetItemCount(id) end
+    bagCache = { drinks = drinks, potions = potions }
+    return bagCache
+end
+
+-- At the maximum level there is no experience to gain.
+local function GainsExperience()
+    local level = Plain(UnitLevel("player"))
+    return level ~= nil and level < GetMaxLevelForPlayerExpansion()
+end
+
+-- Shopping hints only help while a vendor is still in reach: in cities and inns, or in a
+-- group on the way to the dungeon. Inside an instance it is too late.
+local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
+    local notes = {}
+    if grouped and not resting and Role("player") == "HEALER" then
+        local form = Plain(GetShapeshiftFormID())
+        if form and COMBAT_FORMS[form] then notes[#notes + 1] = L.WRONG_FORM end
+    end
+    if db.food and not notesOnly and GainsExperience() then
+        local state, left = BuffState("player", "food")
+        if state == "missing" then
+            notes[#notes + 1] = L.NO_FOOD
+        elseif state == "expiring" then
+            notes[#notes + 1] = L.FOOD_EXPIRING:format(math.floor(left / 60), math.floor(left % 60))
+        end
+    end
+    if inInstance or not (grouped or resting) then return notes end
+
+    if db.reagents then
+        local seed = ns.rebirthID and REBIRTH_REAGENT[ns.rebirthID]
+        if seed and C_Item.GetItemCount(seed) == 0 then
+            notes[#notes + 1] = L.NO_SEED:format(ItemName(seed))
+        end
+        local berry = ns.giftID and GIFT_REAGENT[ns.giftID]
+        if berry and C_Item.GetItemCount(berry) == 0 then
+            notes[#notes + 1] = L.NO_BERRY:format(ItemName(berry))
+        end
+    end
+    if db.consumables then
+        local bags = ScanBags()
+        if bags.drinks < MIN_DRINKS then notes[#notes + 1] = L.NO_WATER:format(bags.drinks) end
+        if grouped and bags.potions == 0 then notes[#notes + 1] = L.NO_POTION end
+    end
+    return notes
+end
+
+local PRIORITY = { dead = 1, offline = 2, far = 3, buff = 4 }
+
+local function CheckMember(db, unit, grouped)
+    local name = Plain((UnitName(unit)))
+    local row = { unit = unit, name = name or unit, class = Plain((select(2, UnitClass(unit)))) }
+
+    if not UnitIsConnected(unit) then
+        row.status, row.priority = L.OFFLINE, PRIORITY.offline
+        return row
+    elseif UnitIsDeadOrGhost(unit) then
+        row.status, row.priority = L.DEAD, PRIORITY.dead
+        return row
+    elseif not UnitIsVisible(unit) then
+        -- Buffs of invisible units cannot be read, so the cache would be wrong later.
+        ns.InvalidateAuras(unit)
+        row.status, row.priority = L.FAR, PRIORITY.far
+        return row
+    end
+
+    if ns.markID then
+        local state, left = BuffState(unit, "mark")
+        if state == "missing" or state == "expiring" then row.mark, row.markLeft = state, left end
+    end
+    -- In a group Thorns belongs on the tank, solo on the player.
+    if ns.thornsID and (not grouped or (db.thorns and IsTank(unit, name))) then
+        local state, left = BuffState(unit, "thorns")
+        if state == "missing" or state == "expiring" then row.thorns, row.thornsLeft = state, left end
+    end
+    if row.mark or row.thorns then
+        row.priority = PRIORITY.buff
+        local inRange = Plain(C_Spell.IsSpellInRange(ns.markID or ns.thornsID, unit))
+        row.outOfRange = inRange == false
+        return row
+    end
+end
+
+-- Must only be called out of combat. With notesOnly, group members are not checked.
+function ns.Evaluate(db, notesOnly)
+    local grouped = IsInGroup()
+    local inInstance = IsInInstance()
+    local units = GroupUnits()
+    local rows = {}
+
+    if not notesOnly and (grouped or db.solo) then
+        for _, unit in ipairs(units) do
+            local row = CheckMember(db, unit, grouped)
+            if row then rows[#rows + 1] = row end
+        end
+        for i, row in ipairs(rows) do row.order = i end
+        table.sort(rows, function(a, b)
+            if a.priority ~= b.priority then return a.priority < b.priority end
+            return a.order < b.order
+        end)
+    end
+
+    return {
+        rows = rows,
+        notes = BuildNotes(db, grouped, inInstance, IsResting(), notesOnly),
+    }
+end

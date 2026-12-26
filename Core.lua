@@ -1,0 +1,211 @@
+local addonName, ns = ...
+local L = ns.L
+
+local DEFAULTS = {
+    solo = true,
+    hideResting = true,
+    thorns = true,
+    reagents = true,
+    consumables = true,
+    readySound = true,
+    food = true,
+}
+
+local frame = CreateFrame("Frame")
+local isDruid, forced, dismissed, pending, category = false, false, false, false, nil
+local readyCheck = false
+
+-- The game plays its own ready check sound first.
+local SOUND_DELAY = 1
+
+local function Print(text)
+    print("|cffff7d0aDruidReady:|r " .. text)
+end
+
+local function ShouldShow()
+    if forced then return true end
+    if dismissed or UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then return false end
+    return readyCheck or not IsMounted()
+end
+
+-- Returns whether the window shows something that is missing.
+function ns.Refresh()
+    if not isDruid or InCombatLockdown() then return end
+    ns.CreateUI()
+    if ShouldShow() then
+        local notesOnly = not forced and not readyCheck and ns.db.hideResting and IsResting()
+        return ns.Render(ns.Evaluate(ns.db, notesOnly), forced)
+    else
+        ns.HideUI()
+    end
+end
+
+-- Many events arrive in bursts, so they are collected into one refresh.
+local function QueueRefresh()
+    if pending or not isDruid then return end
+    pending = true
+    C_Timer.After(0.1, function()
+        pending = false
+        ns.Refresh()
+    end)
+end
+
+function ns.Dismiss()
+    forced, dismissed = false, true
+    ns.HideUI()
+end
+
+local function RegisterOptions()
+    category = Settings.RegisterVerticalLayoutCategory("DruidReady")
+    local function Checkbox(key, label)
+        local setting = Settings.RegisterAddOnSetting(category, "DRUIDREADY_" .. key:upper(), key, ns.db,
+            Settings.VarType.Boolean, label, DEFAULTS[key])
+        setting:SetValueChangedCallback(QueueRefresh)
+        Settings.CreateCheckbox(category, setting)
+    end
+    Checkbox("solo", L.OPT_SOLO)
+    Checkbox("hideResting", L.OPT_RESTING)
+    Checkbox("thorns", L.OPT_THORNS)
+    Checkbox("food", L.OPT_FOOD)
+    Checkbox("reagents", L.OPT_REAGENTS)
+    Checkbox("consumables", L.OPT_CONSUMABLES)
+    Checkbox("readySound", L.OPT_READYSOUND)
+    Settings.RegisterAddOnCategory(category)
+end
+
+local function ToggleTank()
+    local name = (UnitInParty("target") or UnitInRaid("target")) and UnitIsPlayer("target") and ns.Plain((UnitName("target")))
+    if not name then return Print(L.TANK_NONE) end
+    if ns.manualTanks[name] then
+        ns.manualTanks[name] = nil
+        Print(L.TANK_OFF:format(name))
+    else
+        ns.manualTanks[name] = true
+        Print(L.TANK_ON:format(name))
+    end
+    ns.Refresh()
+end
+
+local function PrintStatus()
+    Print(("Build %s, Interface %s"):format((select(2, GetBuildInfo())), tostring((select(4, GetBuildInfo())))))
+    Print(("mark=%s gift=%s thorns=%s rebirth=%s"):format(tostring(ns.markID), tostring(ns.giftID),
+        tostring(ns.thornsID), tostring(ns.rebirthID)))
+    Print(("food=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")), tostring(ns.Plain(GetShapeshiftFormID())),
+        tostring(C_Secrets and C_Secrets.ShouldAurasBeSecret())))
+    for _, unit in ipairs(ns.GroupUnits()) do
+        Print(("%s: role=%s mark=%s thorns=%s"):format(unit,
+            tostring(ns.Plain(UnitGroupRolesAssigned(unit))), (ns.BuffState(unit, "mark")), (ns.BuffState(unit, "thorns"))))
+    end
+end
+
+SLASH_DRUIDREADY1 = "/druidready"
+SLASH_DRUIDREADY2 = "/dready"
+SlashCmdList.DRUIDREADY = function(message)
+    if not isDruid then return Print(L.NOT_DRUID) end
+    if InCombatLockdown() then return Print(L.COMBAT) end
+    local command = strtrim(message or ""):lower()
+    if command == "show" then
+        forced, dismissed = not forced, false
+        Print(forced and L.PREVIEW_ON or L.PREVIEW_OFF)
+        ns.Refresh()
+    elseif command == "tank" then
+        ToggleTank()
+    elseif command == "reset" then
+        ns.ResetPosition()
+    elseif command == "status" then
+        PrintStatus()
+    elseif command == "" then
+        Settings.OpenToCategory(category:GetID())
+    else
+        Print(L.HELP)
+    end
+end
+
+local events = {}
+
+function events.PLAYER_LOGIN()
+    isDruid = select(2, UnitClass("player")) == "DRUID"
+    if not isDruid then
+        frame:UnregisterAllEvents()
+        return
+    end
+    ns.UpdateSpells()
+    RegisterOptions()
+    -- Time left and range change without an event.
+    C_Timer.NewTicker(1, ns.Refresh)
+    QueueRefresh()
+end
+
+function events.PLAYER_REGEN_DISABLED()
+    readyCheck = false
+    ns.StopMoving()
+end
+
+function events.PLAYER_REGEN_ENABLED()
+    dismissed = false
+    ns.InvalidateAuras()
+    QueueRefresh()
+end
+
+-- The payload can be secret and is not needed. The window comes back even if it was dismissed.
+function events.READY_CHECK()
+    if InCombatLockdown() then return end
+    readyCheck, dismissed = true, false
+    ns.InvalidateAuras()
+    ns.Refresh()
+    C_Timer.After(SOUND_DELAY, function()
+        if readyCheck and ns.db.readySound and ns.Refresh() then
+            PlaySound(SOUNDKIT.ALARM_CLOCK_WARNING_3)
+        end
+    end)
+end
+
+local function EndReadyCheck()
+    readyCheck = false
+    QueueRefresh()
+end
+events.READY_CHECK_FINISHED = EndReadyCheck
+events.GROUP_LEFT = EndReadyCheck
+
+function events.UNIT_AURA(unit)
+    -- In combat nothing is shown, and everything is read again afterwards.
+    if InCombatLockdown() then return end
+    if ns.InvalidateAuras(ns.Plain(unit)) then QueueRefresh() end
+end
+
+function events.SPELLS_CHANGED()
+    ns.UpdateSpells()
+    QueueRefresh()
+end
+
+function events.BAG_UPDATE_DELAYED()
+    ns.InvalidateBags()
+    QueueRefresh()
+end
+
+local function InvalidateAll()
+    ns.InvalidateAuras()
+    QueueRefresh()
+end
+events.GROUP_ROSTER_UPDATE = InvalidateAll
+events.PLAYER_ENTERING_WORLD = InvalidateAll
+events.ADDON_RESTRICTION_STATE_CHANGED = InvalidateAll
+events.UNIT_CONNECTION = InvalidateAll
+events.PLAYER_UPDATE_RESTING = QueueRefresh
+
+frame:RegisterEvent("ADDON_LOADED")
+frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "ADDON_LOADED" then
+        if ... ~= addonName then return end
+        frame:UnregisterEvent("ADDON_LOADED")
+        DruidReadyDB = DruidReadyDB or {}
+        ns.db = DruidReadyDB
+        ns.db.mana = nil -- option of version 0.1.0
+        for key, value in pairs(DEFAULTS) do
+            if ns.db[key] == nil then ns.db[key] = value end
+        end
+        for name in pairs(events) do frame:RegisterEvent(name) end
+        return
+    end
+    events[event](...)
+end)
