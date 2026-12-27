@@ -1,0 +1,12 @@
+# Settings for the BigWigs Packager, which builds the ZIP file and uploads it.
+package-as: DruidReady
+
+# Written by .github/release-notes.sh, only the section of the released version.
+manual-changelog:
+  filename: .release-notes.md
+  markup-type: markdown
+
+# Files whose name starts with a dot are left out anyway.
+ignore:
+  - assets
+  - tests
