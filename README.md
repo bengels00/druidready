@@ -16,12 +16,11 @@ Copy the `DruidReady` folder to `World of Warcraft\_forever_\Interface\AddOns\` 
 |---|---|---|
 | Mark of the Wild | on yourself | on all members |
 | Thorns | on yourself | on tanks only |
-| "Well Fed" food buff (+5% experience) | on yourself | on yourself |
+| "Well Fed" food buff | on yourself | on yourself |
 
 - A buff is reported when it is missing or about to run out. "About to run out" means that at most 20% of its duration is left, but never more than 5 minutes.
 - Buffs you have not learned yet are not checked.
 - A member counts as a tank if they have the tank role, are assigned as main tank, or were marked with `/druidready tank`.
-- The food buff is not checked at the maximum level, because there is no experience to gain.
 
 ### Group
 
@@ -79,7 +78,7 @@ All checks and hints are on by default.
 - Check my own Mark and Thorns when solo
 - In cities and inns, only show what to buy
 - Check Thorns on tanks in a group
-- Check my food buff (+5% experience)
+- Check my food buff
 - Check reagents
 - Check water and mana potions before the dungeon
 - Play a sound on a ready check if something is missing
@@ -89,7 +88,7 @@ All checks and hints are on by default.
 ## Known limitations
 
 - The addon shows nothing in combat. Forever heavily restricts addon access to combat data.
-- The experience bonus from food is marked as hidden in the game. The addon therefore checks the visible "Well Fed" buff. A few foods make you well fed without giving the bonus.
+- Food buffs are recognized by the name "Well Fed". The addon cannot tell which bonus the food gives.
 - If the addon cannot read a member's buffs, it does not report them as missing.
 
 ## License

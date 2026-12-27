@@ -8,6 +8,10 @@ All notable changes to DruidReady, newest version first.
 - The transparency of the window background can be adjusted in the options.
 - Button in the options that turns the window on and off, like `/druidready show`.
 
+### Changed
+- The food buff hint and option no longer mention the experience bonus, because there are several useful food buffs.
+- The food buff is now also checked at the maximum level.
+
 ## 0.1.5 – 2026-12-26
 
 ### Added
