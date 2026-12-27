@@ -91,6 +91,16 @@ All checks and hints are on by default.
 - Food buffs are recognized by the name "Well Fed". The addon cannot tell which bonus the food gives.
 - If the addon cannot read a member's buffs, it does not report them as missing.
 
+## Development
+
+The tests run the addon outside the game, against a small imitation of the client in `tests/wow.lua`. They need Lua 5.1, the version the game uses:
+
+```
+lua tests/run.lua
+```
+
+They check the logic, not how the window looks. Changes still need a look in the game. The `tests` folder is not needed to play.
+
 ## License
 
 [MIT](LICENSE), Copyright (c) 2026 Björn Engels
