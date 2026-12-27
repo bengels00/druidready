@@ -99,6 +99,8 @@ The tests run the addon outside the game, against a small imitation of the clien
 lua tests/run.lua
 ```
 
+GitHub also runs them for every pull request and every push to `main`.
+
 They check the logic, not how the window looks. Changes still need a look in the game. The `tests` folder is not needed to play.
 
 ## License
