@@ -38,3 +38,6 @@ luac.out
 *.rej
 *.tmp
 *.log
+
+# Written for a release by .github/release-notes.sh
+.release-notes.md
