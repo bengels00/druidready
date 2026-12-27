@@ -83,7 +83,8 @@ All checks and hints are on by default.
 - Check reagents
 - Check water and mana potions before the dungeon
 - Play a sound on a ready check if something is missing
-- Background transparency: from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With `/druidready show` you can see the window while you adjust it.
+- Always show the window: a button that does the same as `/druidready show`
+- Background transparency: from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With the button above you can see the window while you adjust it.
 
 ## Known limitations
 

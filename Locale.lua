@@ -26,8 +26,11 @@ local L = {
     OPT_FOOD = "Check my food buff (+5% experience)",
     OPT_CONSUMABLES = "Check water and mana potions before the dungeon",
     OPT_READYSOUND = "Play a sound on a ready check if something is missing",
+    OPT_SHOW = "Always show the window",
+    OPT_SHOW_BUTTON = "Turn on/off",
+    OPT_SHOW_TIP = "Keeps the window on screen out of combat, even if nothing is missing. Click again to switch back. Same as /druidready show.",
     OPT_TRANSPARENCY = "Background transparency",
-    OPT_TRANSPARENCY_TIP = "0% is solid, 100% is invisible. Text, icons and border stay visible. Use /druidready show to see the window while you adjust it.",
+    OPT_TRANSPARENCY_TIP = "0% is solid, 100% is invisible. Text, icons and border stay visible. Use the button above to see the window while you adjust it.",
     PERCENT = "%d%%",
 
     HELP = "/druidready – options, show – force the window, tank – mark target as tank, reset – reset position, status – diagnostics",
@@ -66,8 +69,11 @@ if GetLocale() == "deDE" then
     L.OPT_FOOD = "Eigenen Essensbuff prüfen (+5 % Erfahrung)"
     L.OPT_CONSUMABLES = "Wasser und Manatränke vor dem Dungeon prüfen"
     L.OPT_READYSOUND = "Ton beim Bereitschaftscheck, wenn etwas fehlt"
+    L.OPT_SHOW = "Fenster immer anzeigen"
+    L.OPT_SHOW_BUTTON = "Ein-/ausschalten"
+    L.OPT_SHOW_TIP = "Zeigt das Fenster außerhalb des Kampfes dauerhaft, auch wenn nichts fehlt. Ein weiterer Klick schaltet zurück. Wie /druidready show."
     L.OPT_TRANSPARENCY = "Durchsichtigkeit des Hintergrunds"
-    L.OPT_TRANSPARENCY_TIP = "0 % ist deckend, 100 % unsichtbar. Schrift, Symbole und Rahmen bleiben sichtbar. Mit /druidready show siehst du das Fenster beim Einstellen."
+    L.OPT_TRANSPARENCY_TIP = "0 % ist deckend, 100 % unsichtbar. Schrift, Symbole und Rahmen bleiben sichtbar. Mit dem Knopf darüber siehst du das Fenster beim Einstellen."
     L.PERCENT = "%d %%"
 
     L.HELP = "/druidready – Optionen, show – Fenster erzwingen, tank – Ziel als Tank merken, reset – Position zurücksetzen, status – Diagnose"
