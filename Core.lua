@@ -9,6 +9,7 @@ local DEFAULTS = {
     consumables = true,
     readySound = true,
     food = true,
+    transparency = 15, -- percent, 0 is solid
 }
 
 local frame = CreateFrame("Frame")
@@ -55,6 +56,13 @@ function ns.Dismiss()
     ns.HideUI()
 end
 
+local function ToggleWindow()
+    if InCombatLockdown() then return Print(L.COMBAT) end
+    forced, dismissed = not forced, false
+    Print(forced and L.PREVIEW_ON or L.PREVIEW_OFF)
+    ns.Refresh()
+end
+
 local function RegisterOptions()
     category = Settings.RegisterVerticalLayoutCategory("DruidReady")
     local function Checkbox(key, label)
@@ -70,6 +78,18 @@ local function RegisterOptions()
     Checkbox("reagents", L.OPT_REAGENTS)
     Checkbox("consumables", L.OPT_CONSUMABLES)
     Checkbox("readySound", L.OPT_READYSOUND)
+
+    SettingsPanel:GetLayout(category):AddInitializer(
+        CreateSettingsButtonInitializer(L.OPT_SHOW, L.OPT_SHOW_BUTTON, ToggleWindow, L.OPT_SHOW_TIP, true))
+
+    local transparency = Settings.RegisterAddOnSetting(category, "DRUIDREADY_TRANSPARENCY", "transparency", ns.db,
+        Settings.VarType.Number, L.OPT_TRANSPARENCY, DEFAULTS.transparency)
+    transparency:SetValueChangedCallback(ns.ApplyTransparency)
+    local slider = Settings.CreateSliderOptions(0, 100, 5)
+    slider:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+        return L.PERCENT:format(value)
+    end)
+    Settings.CreateSlider(category, transparency, slider, L.OPT_TRANSPARENCY_TIP)
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -105,9 +125,7 @@ SlashCmdList.DRUIDREADY = function(message)
     if InCombatLockdown() then return Print(L.COMBAT) end
     local command = strtrim(message or ""):lower()
     if command == "show" then
-        forced, dismissed = not forced, false
-        Print(forced and L.PREVIEW_ON or L.PREVIEW_OFF)
-        ns.Refresh()
+        ToggleWindow()
     elseif command == "tank" then
         ToggleTank()
     elseif command == "reset" then

@@ -5,8 +5,7 @@ local L = ns.L
 local MARK = { 1126, 5232, 6756, 5234, 8907, 9884, 9885 }
 local GIFT = { 21849, 21850 }
 local THORNS = { 467, 782, 1075, 8914, 9756, 9910 }
--- Every food with the 5% kill experience bonus leaves a buff of this name. The bonus itself
--- is a separate hidden aura (1243969), so it cannot be checked directly.
+-- Food buffs share this name, whatever bonus the food gives.
 local WELL_FED = { 19705 }
 local REBIRTH = { 20484, 20739, 20742, 20747, 20748 }
 
@@ -181,12 +180,6 @@ local function ScanBags()
     return bagCache
 end
 
--- At the maximum level there is no experience to gain.
-local function GainsExperience()
-    local level = Plain(UnitLevel("player"))
-    return level ~= nil and level < GetMaxLevelForPlayerExpansion()
-end
-
 -- Shopping hints only help while a vendor is still in reach: in cities and inns, or in a
 -- group on the way to the dungeon. Inside an instance it is too late.
 local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
@@ -195,7 +188,7 @@ local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
         local form = Plain(GetShapeshiftFormID())
         if form and COMBAT_FORMS[form] then notes[#notes + 1] = L.WRONG_FORM end
     end
-    if db.food and not notesOnly and GainsExperience() then
+    if db.food and not notesOnly then
         local state, left = BuffState("player", "food")
         if state == "missing" then
             notes[#notes + 1] = L.NO_FOOD
