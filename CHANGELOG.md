@@ -2,6 +2,11 @@
 
 All notable changes to DruidReady, newest version first.
 
+## 0.1.6 – 2026-12-27
+
+### Added
+- The transparency of the window background can be adjusted in the options.
+
 ## 0.1.5 – 2026-12-26
 
 ### Added

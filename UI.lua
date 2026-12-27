@@ -74,6 +74,11 @@ function ns.ResetPosition()
     if root then ApplyPosition() end
 end
 
+-- Only the background fades; text, icons and border stay readable.
+function ns.ApplyTransparency()
+    if main then main:SetBackdropColor(0.05, 0.07, 0.05, 1 - ns.db.transparency / 100) end
+end
+
 function ns.StopMoving()
     if not root or not root.moving then return end
     root.moving = false
@@ -101,7 +106,7 @@ function ns.CreateUI()
         edgeFile = "Interface\\Buttons\\WHITE8X8",
         edgeSize = 1,
     })
-    main:SetBackdropColor(0.05, 0.07, 0.05, 0.85)
+    ns.ApplyTransparency()
     main:SetBackdropBorderColor(1, 0.49, 0.04, 0.8)
     main:EnableMouse(true)
     main:RegisterForDrag("LeftButton")

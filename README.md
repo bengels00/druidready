@@ -74,7 +74,7 @@ The commands are not available in combat.
 
 ## Options
 
-All options are on by default.
+All checks and hints are on by default.
 
 - Check my own Mark and Thorns when solo
 - In cities and inns, only show what to buy
@@ -83,6 +83,7 @@ All options are on by default.
 - Check reagents
 - Check water and mana potions before the dungeon
 - Play a sound on a ready check if something is missing
+- Background transparency: from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With `/druidready show` you can see the window while you adjust it.
 
 ## Known limitations
 

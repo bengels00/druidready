@@ -9,6 +9,7 @@ local DEFAULTS = {
     consumables = true,
     readySound = true,
     food = true,
+    transparency = 15, -- percent, 0 is solid
 }
 
 local frame = CreateFrame("Frame")
@@ -70,6 +71,15 @@ local function RegisterOptions()
     Checkbox("reagents", L.OPT_REAGENTS)
     Checkbox("consumables", L.OPT_CONSUMABLES)
     Checkbox("readySound", L.OPT_READYSOUND)
+
+    local transparency = Settings.RegisterAddOnSetting(category, "DRUIDREADY_TRANSPARENCY", "transparency", ns.db,
+        Settings.VarType.Number, L.OPT_TRANSPARENCY, DEFAULTS.transparency)
+    transparency:SetValueChangedCallback(ns.ApplyTransparency)
+    local slider = Settings.CreateSliderOptions(0, 100, 5)
+    slider:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+        return L.PERCENT:format(value)
+    end)
+    Settings.CreateSlider(category, transparency, slider, L.OPT_TRANSPARENCY_TIP)
     Settings.RegisterAddOnCategory(category)
 end
 
