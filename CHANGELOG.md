@@ -2,7 +2,7 @@
 
 All notable changes to DruidReady, newest version first.
 
-## Unreleased
+## 0.1.7 – 2026-12-28
 
 ### Changed
 - The option names are shorter, so the options menu no longer cuts them off. Hover over an option to see the details.
