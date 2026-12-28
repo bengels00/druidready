@@ -109,7 +109,7 @@ They check the logic, not how the window looks. Changes still need a look in the
 2. Merge into `main` and test it in the game.
 3. Push a tag for that commit, for example `v0.1.7`.
 
-GitHub then runs the tests, builds the ZIP file and publishes it on GitHub and CurseForge. It stops if the tag, the TOC file and the changelog disagree. The upload to CurseForge needs an API token in the repository secret `CF_API_TOKEN`.
+GitHub then runs the tests, builds the ZIP file, uploads it to CurseForge and then creates the GitHub release. It stops if the tag, the TOC file and the changelog disagree. The upload to CurseForge needs an API token in the repository secret `CF_API_TOKEN`.
 
 ## License
 

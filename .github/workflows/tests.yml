@@ -34,15 +34,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Write release notes
+        id: notes
         run: |
           bash .github/release-notes.sh
           cat .release-notes.md
       - name: Build package
         uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         with:
-          args: -d
-      - name: Check package contents
+          args: -d -n "DruidReady-${{ steps.notes.outputs.version }}:DruidReady-${{ steps.notes.outputs.version }}"
+      - name: Check package name and contents
+        env:
+          VERSION: ${{ steps.notes.outputs.version }}
         run: |
-          unzip -Z1 .release/DruidReady-*.zip | grep -v '/$' | sort > actual.txt
+          unzip -Z1 ".release/DruidReady-$VERSION.zip" | grep -v '/$' | sort > actual.txt
           printf 'DruidReady/%s\n' CHANGELOG.md Core.lua DruidReady.toc LICENSE Locale.lua Logic.lua README.md UI.lua | sort > expected.txt
           diff expected.txt actual.txt
