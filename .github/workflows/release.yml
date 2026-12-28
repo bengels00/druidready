@@ -26,6 +26,7 @@ jobs:
       - name: Check that the tag is on main
         run: git merge-base --is-ancestor HEAD origin/main
       - name: Check the version and write release notes
+        id: notes
         run: bash .github/release-notes.sh "$GITHUB_REF_NAME"
       - name: Check for the CurseForge token
         env:
@@ -34,8 +35,19 @@ jobs:
           if [[ -z "$CF_API_TOKEN" ]]; then
             echo "::warning::The secret CF_API_TOKEN is not set, so nothing is uploaded to CurseForge."
           fi
-      - name: Build and publish
+      - name: Build and upload to CurseForge
         uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -n "DruidReady-${{ steps.notes.outputs.version }}:DruidReady-${{ steps.notes.outputs.version }}" # file name and CurseForge display name
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Not done by the packager: it adds the ZIP file after publishing, which GitHub
+      # rejects for immutable releases. The command below publishes only after the upload.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ".release/DruidReady-$VERSION.zip" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "DruidReady $VERSION" --notes-file .release-notes.md
