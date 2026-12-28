@@ -73,17 +73,17 @@ The commands are not available in combat.
 
 ## Options
 
-All checks and hints are on by default.
+All checks and hints are on by default. Hover over an option to see what it does.
 
-- Check my own Mark and Thorns when solo
-- In cities and inns, only show what to buy
-- Check Thorns on tanks in a group
-- Check my food buff
-- Check reagents
-- Check water and mana potions before the dungeon
-- Play a sound on a ready check if something is missing
-- Always show the window: a button that does the same as `/druidready show`
-- Background transparency: from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With the button above you can see the window while you adjust it.
+- **My own buffs when solo:** your own Mark and Thorns when you are not in a group
+- **Only shopping in cities:** in cities and inns, only show what to buy
+- **Thorns on tanks:** Thorns on tanks in a group
+- **My food buff:** your own food buff
+- **Reagents:** reagents for Rebirth and the group buff
+- **Water and mana potions:** water and mana potions before the dungeon
+- **Ready check sound:** play a sound on a ready check if something is missing
+- **Always show the window:** a button that does the same as `/druidready show`
+- **Background transparency:** from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With the button above you can see the window while you adjust it.
 
 ## Known limitations
 

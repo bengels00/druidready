@@ -65,19 +65,19 @@ end
 
 local function RegisterOptions()
     category = Settings.RegisterVerticalLayoutCategory("DruidReady")
-    local function Checkbox(key, label)
+    local function Checkbox(key, label, tooltip)
         local setting = Settings.RegisterAddOnSetting(category, "DRUIDREADY_" .. key:upper(), key, ns.db,
             Settings.VarType.Boolean, label, DEFAULTS[key])
         setting:SetValueChangedCallback(QueueRefresh)
-        Settings.CreateCheckbox(category, setting)
+        Settings.CreateCheckbox(category, setting, tooltip)
     end
-    Checkbox("solo", L.OPT_SOLO)
-    Checkbox("hideResting", L.OPT_RESTING)
-    Checkbox("thorns", L.OPT_THORNS)
-    Checkbox("food", L.OPT_FOOD)
-    Checkbox("reagents", L.OPT_REAGENTS)
-    Checkbox("consumables", L.OPT_CONSUMABLES)
-    Checkbox("readySound", L.OPT_READYSOUND)
+    Checkbox("solo", L.OPT_SOLO, L.OPT_SOLO_TIP)
+    Checkbox("hideResting", L.OPT_RESTING, L.OPT_RESTING_TIP)
+    Checkbox("thorns", L.OPT_THORNS, L.OPT_THORNS_TIP)
+    Checkbox("food", L.OPT_FOOD, L.OPT_FOOD_TIP)
+    Checkbox("reagents", L.OPT_REAGENTS, L.OPT_REAGENTS_TIP)
+    Checkbox("consumables", L.OPT_CONSUMABLES, L.OPT_CONSUMABLES_TIP)
+    Checkbox("readySound", L.OPT_READYSOUND, L.OPT_READYSOUND_TIP)
 
     SettingsPanel:GetLayout(category):AddInitializer(
         CreateSettingsButtonInitializer(L.OPT_SHOW, L.OPT_SHOW_BUTTON, ToggleWindow, L.OPT_SHOW_TIP, true))

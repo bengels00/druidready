@@ -187,17 +187,20 @@ SettingsPanel = {
 }
 function CreateSettingsButtonInitializer(name, text, click, tooltip, addSearchTags)
     assert(name and text and tooltip and addSearchTags ~= nil)
-    return { text = text, click = click }
+    return { label = name, text = text, click = click }
 end
 Settings = {
     VarType = { Boolean = "boolean", Number = "number" },
     RegisterVerticalLayoutCategory = function() return { GetID = function() return 1 end } end,
     RegisterAddOnCategory = function() end,
     OpenToCategory = function() end,
-    CreateCheckbox = function() end,
+    CreateCheckbox = function(_, setting, tooltip)
+        assert(setting and tooltip)
+        setting.tooltip = tooltip
+    end,
     RegisterAddOnSetting = function(_, _, key, db, varType, label, default)
         assert(label and type(default) == varType)
-        local setting = { default = default }
+        local setting = { default = default, label = label }
         function setting:SetValueChangedCallback(callback) self.callback = callback end
         function setting:Set(value)
             db[key] = value

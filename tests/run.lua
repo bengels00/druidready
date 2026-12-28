@@ -419,6 +419,24 @@ Test("options: the button does the same as the show command", function()
     Visible(game, false, "after a click in combat")
 end)
 
+Test("options: names fit into the menu, checkboxes explain themselves", function()
+    local MAX_LENGTH = 28 -- the menu cuts off after about 30 characters
+    for _, locale in ipairs({ "enUS", "deDE" }) do
+        local game = Login({}, { locale = locale })
+        local function Fits(label)
+            local _, length = label:gsub("[^\128-\191]", "") -- counts UTF-8 characters
+            Equal(length <= MAX_LENGTH, true, ("%q (%s) fits"):format(label, locale))
+        end
+        Fits(game.button.label)
+        for key, setting in pairs(game.settings) do
+            Fits(setting.label)
+            if key ~= "transparency" then
+                Equal(setting.tooltip ~= setting.label, true, key .. " has its own tooltip")
+            end
+        end
+    end
+end)
+
 Test("options: saved values are kept, old ones removed", function()
     local game = Login({}, { saved = { food = false, mana = true } })
     Equal(game.ns.db.food, false)
