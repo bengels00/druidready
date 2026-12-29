@@ -5,7 +5,7 @@
 local wow = { NOW = 1000 }
 
 local world -- what the current test says about the game
-local timers, ticker, frames, namedFrames, settings, optionsButton, log, sounds
+local timers, ticker, frames, namedFrames, settings, optionButtons, log, sounds
 
 local function Fail(message)
     return function() error(message, 2) end
@@ -44,7 +44,7 @@ local IGNORED = {}
 for name in ([[
     AddLine ClearAllPoints EnableMouse RegisterForClicks RegisterForDrag SetAllPoints SetBackdrop
     SetBackdropBorderColor SetClampedToScreen SetFrameStrata SetHighlightTexture SetJustifyH
-    SetMovable SetOwner SetPoint SetSize SetTexCoord SetTextColor SetTexture SetVertexColor
+    SetMovable SetOwner SetPoint SetSize SetTexCoord SetTextColor SetVertexColor
     SetWidth SetWordWrap StartMoving StopMovingOrSizing
 ]]):gmatch("%S+") do
     IGNORED[name] = function() end
@@ -55,6 +55,7 @@ local METHODS = {
     Show = function(self) self.shown = true end,
     Hide = function(self) self.shown = false end,
     SetText = function(self, text) self.text = text end,
+    SetTexture = function(self, texture) self.texture = texture end,
     SetHeight = function(self, height) self.height = height end,
     SetAlpha = function(self, alpha) self.alpha = alpha end,
     SetAttribute = function(self, key, value) self.attributes[key] = value end,
@@ -152,12 +153,13 @@ C_Secrets = { ShouldAurasBeSecret = function() return world.secretAuras or false
 
 C_Spell = {
     GetSpellName = function(id) return SPELL_NAMES[id] or "spell " .. id end,
-    GetSpellTexture = function() return 1, 1 end,
+    GetSpellTexture = function(id) return "spell icon " .. id, 1 end,
     IsSpellInRange = function(_, unit) return world.units[unit].range end,
 }
 C_SpellBook = { IsSpellKnown = function(id) return world.known[id] or false end }
 C_Item = {
     GetItemCount = function(id) return world.items[id] or 0 end,
+    GetItemIconByID = function(id) return "item icon " .. id end,
     GetItemNameByID = function() return nil end,
     GetItemSpell = function(id) if id == WATER then return SPELL_NAMES[430], 430 end end,
 }
@@ -189,7 +191,7 @@ MinimalSliderWithSteppersMixin = { Label = { Right = 2 } }
 SettingsPanel = {
     GetLayout = function(_, category)
         assert(category)
-        return { AddInitializer = function(_, initializer) optionsButton = initializer end }
+        return { AddInitializer = function(_, initializer) optionButtons[#optionButtons + 1] = initializer end }
     end,
 }
 function CreateSettingsButtonInitializer(name, text, click, tooltip, addSearchTags)
@@ -237,7 +239,7 @@ function wow.Start(addonPath, newWorld)
     world.known = world.known or { [1126] = true, [5232] = true, [467] = true, [20484] = true }
     world.items = world.items or {}
     timers, frames, namedFrames, settings, log, sounds = {}, {}, {}, {}, {}, 0
-    ticker, optionsButton = nil, nil
+    ticker, optionButtons = nil, {}
     DruidReadyDB = world.saved
 
     local ns = {}
@@ -289,7 +291,7 @@ function wow.Start(addonPath, newWorld)
     game.Send("ADDON_LOADED", "DruidReady")
     game.Fire("PLAYER_LOGIN")
 
-    game.button = optionsButton
+    game.button, game.simulate = optionButtons[1], optionButtons[2]
     for _, frame in ipairs(frames) do
         if frame.title then game.window = frame end
     end

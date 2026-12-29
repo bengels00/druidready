@@ -17,6 +17,7 @@ local L = {
     NO_RESTED = "Well-Rested missing (sleeping bag)",
     CLICK_CAST = "Click: cast on %s",
     CLICK_GROUP = "Right-click: %s",
+    CLICK_BAG = "Click: unroll the sleeping bag",
     CLOSE = "Hide until after the next fight",
     ITEM = "item %d",
 
@@ -42,11 +43,16 @@ local L = {
     OPT_SHOW_TIP = "Keeps the window on screen out of combat, even if nothing is missing. Click again to switch back. Same as /druidready show.",
     OPT_TRANSPARENCY = "Background transparency",
     OPT_TRANSPARENCY_TIP = "0% is solid, 100% is invisible. Text, icons and border stay visible. Use the button above to see the window while you adjust it.",
+    OPT_SIMULATE = "Simulate the window",
+    OPT_SIMULATE_BUTTON = "Simulate",
+    OPT_SIMULATE_TIP = "Shows made-up examples in the window: solo, in a group and while shopping. Each click shows the next one, the last click ends the simulation. So do the X, a fight and a ready check. The icons do nothing when clicked.",
     PERCENT = "%d%%",
 
     HELP = "/druidready – options, show – force the window, tank – mark target as tank, reset – reset position, status – diagnostics",
     PREVIEW_ON = "Window is forced on.",
     PREVIEW_OFF = "Window is automatic again.",
+    SIMULATE_ON = "Example %d of %d, not the real state.",
+    SIMULATE_OFF = "Simulation ended.",
     TANK_ON = "%s is now treated as tank.",
     TANK_OFF = "%s is no longer treated as tank.",
     TANK_NONE = "Target a member of your group first.",
@@ -71,6 +77,7 @@ if GetLocale() == "deDE" then
     L.NO_RESTED = "Gut erholt fehlt (Schlafsack)"
     L.CLICK_CAST = "Klick: auf %s wirken"
     L.CLICK_GROUP = "Rechtsklick: %s"
+    L.CLICK_BAG = "Klick: Schlafsack ausrollen"
     L.CLOSE = "Bis nach dem nächsten Kampf ausblenden"
     L.ITEM = "Gegenstand %d"
 
@@ -95,11 +102,16 @@ if GetLocale() == "deDE" then
     L.OPT_SHOW_TIP = "Zeigt das Fenster außerhalb des Kampfes dauerhaft, auch wenn nichts fehlt. Ein weiterer Klick schaltet zurück. Wie /druidready show."
     L.OPT_TRANSPARENCY = "Hintergrundtransparenz"
     L.OPT_TRANSPARENCY_TIP = "0 % ist deckend, 100 % unsichtbar. Schrift, Symbole und Rahmen bleiben sichtbar. Mit dem Knopf darüber siehst du das Fenster beim Einstellen."
+    L.OPT_SIMULATE = "Fenster simulieren"
+    L.OPT_SIMULATE_BUTTON = "Simulieren"
+    L.OPT_SIMULATE_TIP = "Zeigt erfundene Beispiele im Fenster: solo, in der Gruppe und beim Einkaufen. Jeder Klick zeigt das nächste, der letzte beendet die Simulation. Auch das X, ein Kampf oder ein Bereitschaftscheck beenden sie. Die Symbole haben beim Anklicken keine Wirkung."
     L.PERCENT = "%d %%"
 
     L.HELP = "/druidready – Optionen, show – Fenster erzwingen, tank – Ziel als Tank merken, reset – Position zurücksetzen, status – Diagnose"
     L.PREVIEW_ON = "Fenster wird immer angezeigt."
     L.PREVIEW_OFF = "Fenster ist wieder automatisch."
+    L.SIMULATE_ON = "Beispiel %d von %d, nicht der echte Zustand."
+    L.SIMULATE_OFF = "Simulation beendet."
     L.TANK_ON = "%s gilt jetzt als Tank."
     L.TANK_OFF = "%s gilt nicht mehr als Tank."
     L.TANK_NONE = "Wähle zuerst ein Gruppenmitglied als Ziel."

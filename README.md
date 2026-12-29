@@ -41,6 +41,7 @@ These appear while you can still go shopping: in cities and inns, and in a group
 ## The window
 
 - **Left-click** a buff icon to cast the buff on that member.
+- **Left-click** the sleeping bag icon to unroll the bag. Then choose the place for it.
 - **Right-click** the Mark icon to cast Gift of the Wild, if you know it.
 - A faded icon means that the target is out of range.
 - Drag the window with the left mouse button to move it. Its position is saved.
@@ -88,6 +89,7 @@ All checks and hints are on by default. Hover over an option to see what it does
 - **Ready check sound:** play a sound on a ready check if something is missing
 - **Always show the window:** a button that does the same as `/druidready show`
 - **Background transparency:** from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With the button above you can see the window while you adjust it.
+- **Simulate the window:** a button that fills the window with made-up examples, for instance for screenshots: solo, in a group and while shopping. Each click shows the next one, the last click ends the simulation. The X, a fight and a ready check also end it. The icons do nothing when clicked.
 
 ## Known limitations
 

@@ -7,6 +7,7 @@ local GIFT = { 21849, 21850 }
 local THORNS = { 467, 782, 1075, 8914, 9756, 9910 }
 -- Food buffs share this name, whatever bonus the food gives.
 local WELL_FED = { 19705 }
+local FOOD_ICON_SPELL = 1248406 -- its icon is the cheese
 local SLEEPING_BAG, WELL_RESTED = 211527, 429959
 local REBIRTH = { 20484, 20739, 20742, 20747, 20748 }
 
@@ -208,41 +209,46 @@ local function NeedsSleepingBag(resting)
     return start + duration - GetTime() <= 2 -- ignores the global cooldown
 end
 
+-- A note has a text and maybe an icon. With an item, the icon is a button that uses it.
 -- Shopping hints only help while a vendor is still in reach: in cities and inns, or in a
 -- group on the way to the dungeon. Inside an instance it is too late.
 local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
     local notes = {}
+    local function Add(text, icon, item)
+        notes[#notes + 1] = { text = text, icon = icon, item = item }
+    end
     if grouped and not resting and Role("player") == "HEALER" then
         local form = Plain(GetShapeshiftFormID())
-        if form and COMBAT_FORMS[form] then notes[#notes + 1] = L.WRONG_FORM end
+        if form and COMBAT_FORMS[form] then Add(L.WRONG_FORM) end
     end
     if db.food and not notesOnly then
         local state, left = BuffState("player", "food")
+        local icon = C_Spell.GetSpellTexture(FOOD_ICON_SPELL)
         if state == "missing" then
-            notes[#notes + 1] = L.NO_FOOD
+            Add(L.NO_FOOD, icon)
         elseif state == "expiring" then
-            notes[#notes + 1] = L.FOOD_EXPIRING:format(math.floor(left / 60), math.floor(left % 60))
+            Add(L.FOOD_EXPIRING:format(math.floor(left / 60), math.floor(left % 60)), icon)
         end
     end
     if db.sleepingBag and not notesOnly and NeedsSleepingBag(resting) then
-        notes[#notes + 1] = L.NO_RESTED
+        Add(L.NO_RESTED, C_Item.GetItemIconByID(SLEEPING_BAG), SLEEPING_BAG)
     end
     if inInstance or not (grouped or resting) then return notes end
 
     if db.reagents then
         local seed = ns.rebirthID and REBIRTH_REAGENT[ns.rebirthID]
         if seed and C_Item.GetItemCount(seed) == 0 then
-            notes[#notes + 1] = L.NO_SEED:format(ItemName(seed))
+            Add(L.NO_SEED:format(ItemName(seed)))
         end
         local berry = ns.giftID and GIFT_REAGENT[ns.giftID]
         if berry and C_Item.GetItemCount(berry) == 0 then
-            notes[#notes + 1] = L.NO_BERRY:format(ItemName(berry))
+            Add(L.NO_BERRY:format(ItemName(berry)))
         end
     end
     if db.consumables then
         local bags = ScanBags()
-        if bags.drinks < MIN_DRINKS then notes[#notes + 1] = L.NO_WATER:format(bags.drinks) end
-        if grouped and bags.potions == 0 then notes[#notes + 1] = L.NO_POTION end
+        if bags.drinks < MIN_DRINKS then Add(L.NO_WATER:format(bags.drinks)) end
+        if grouped and bags.potions == 0 then Add(L.NO_POTION) end
     end
     return notes
 end
@@ -306,4 +312,43 @@ function ns.Evaluate(db, notesOnly)
         rows = rows,
         notes = BuildNotes(db, grouped, inInstance, IsResting(), notesOnly),
     }
+end
+
+-- Made-up results for the simulation in the options. They look like those of Evaluate, but
+-- bring their own spells, so they also work before the druid has learned them.
+function ns.Examples()
+    local spells = { markID = ns.markID or MARK[1], giftID = ns.giftID or GIFT[1], thornsID = ns.thornsID or THORNS[1] }
+    local food = C_Spell.GetSpellTexture(FOOD_ICON_SPELL)
+    local examples = {
+        { -- solo
+            notes = {
+                { text = L.NO_FOOD, icon = food },
+                { text = L.NO_RESTED, icon = C_Item.GetItemIconByID(SLEEPING_BAG), item = SLEEPING_BAG },
+            },
+            rows = { { name = "Fennara", class = "DRUID", mark = "missing", thorns = "expiring", thornsLeft = 95 } },
+        },
+        { -- group in a dungeon
+            notes = {
+                { text = L.WRONG_FORM },
+                { text = L.FOOD_EXPIRING:format(2, 30), icon = food },
+            },
+            rows = {
+                { name = "Ellowyn", class = "PRIEST", status = L.DEAD },
+                { name = "Quillon", class = "HUNTER", status = L.FAR },
+                { name = "Brannok", class = "WARRIOR", mark = "expiring", markLeft = 260, thorns = "missing" },
+                { name = "Tamsine", class = "MAGE", mark = "missing" },
+            },
+        },
+        { -- shopping before the dungeon
+            notes = {
+                { text = L.NO_SEED:format(ItemName(REBIRTH_REAGENT[REBIRTH[#REBIRTH]])) },
+                { text = L.NO_BERRY:format(ItemName(GIFT_REAGENT[GIFT[#GIFT]])) },
+                { text = L.NO_WATER:format(3) },
+                { text = L.NO_POTION },
+            },
+            rows = {},
+        },
+    }
+    for _, example in ipairs(examples) do example.simulated, example.spells = true, spells end
+    return examples
 end

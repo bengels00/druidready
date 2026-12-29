@@ -16,6 +16,7 @@ local DEFAULTS = {
 local frame = CreateFrame("Frame")
 local isDruid, forced, dismissed, pending, category = false, false, false, false, nil
 local readyCheck = false
+local example = 0 -- number of the simulated example, 0 shows the real state
 
 -- The game plays its own ready check sound first.
 local SOUND_DELAY = 1
@@ -34,7 +35,9 @@ end
 function ns.Refresh()
     if not isDruid or InCombatLockdown() then return end
     ns.CreateUI()
-    if ShouldShow() then
+    if example > 0 then
+        ns.Render(ns.Examples()[example], true)
+    elseif ShouldShow() then
         local notesOnly = not forced and not readyCheck and ns.db.hideResting and IsResting()
         return ns.Render(ns.Evaluate(ns.db, notesOnly), forced)
     else
@@ -53,14 +56,23 @@ local function QueueRefresh()
 end
 
 function ns.Dismiss()
-    forced, dismissed = false, true
+    forced, dismissed, example = false, true, 0
     ns.HideUI()
 end
 
 local function ToggleWindow()
     if InCombatLockdown() then return Print(L.COMBAT) end
-    forced, dismissed = not forced, false
+    forced, dismissed, example = not forced, false, 0
     Print(forced and L.PREVIEW_ON or L.PREVIEW_OFF)
+    ns.Refresh()
+end
+
+-- Each click shows the next example, the one after the last returns to the real state.
+local function Simulate()
+    if InCombatLockdown() then return Print(L.COMBAT) end
+    local count = #ns.Examples()
+    example = (example + 1) % (count + 1)
+    Print(example > 0 and L.SIMULATE_ON:format(example, count) or L.SIMULATE_OFF)
     ns.Refresh()
 end
 
@@ -81,8 +93,11 @@ local function RegisterOptions()
     Checkbox("consumables", L.OPT_CONSUMABLES, L.OPT_CONSUMABLES_TIP)
     Checkbox("readySound", L.OPT_READYSOUND, L.OPT_READYSOUND_TIP)
 
-    SettingsPanel:GetLayout(category):AddInitializer(
-        CreateSettingsButtonInitializer(L.OPT_SHOW, L.OPT_SHOW_BUTTON, ToggleWindow, L.OPT_SHOW_TIP, true))
+    local function Button(label, text, click, tooltip)
+        SettingsPanel:GetLayout(category):AddInitializer(
+            CreateSettingsButtonInitializer(label, text, click, tooltip, true))
+    end
+    Button(L.OPT_SHOW, L.OPT_SHOW_BUTTON, ToggleWindow, L.OPT_SHOW_TIP)
 
     local transparency = Settings.RegisterAddOnSetting(category, "DRUIDREADY_TRANSPARENCY", "transparency", ns.db,
         Settings.VarType.Number, L.OPT_TRANSPARENCY, DEFAULTS.transparency)
@@ -92,6 +107,7 @@ local function RegisterOptions()
         return L.PERCENT:format(value)
     end)
     Settings.CreateSlider(category, transparency, slider, L.OPT_TRANSPARENCY_TIP)
+    Button(L.OPT_SIMULATE, L.OPT_SIMULATE_BUTTON, Simulate, L.OPT_SIMULATE_TIP)
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -158,7 +174,7 @@ function events.PLAYER_LOGIN()
 end
 
 function events.PLAYER_REGEN_DISABLED()
-    readyCheck = false
+    readyCheck, example = false, 0
     ns.StopMoving()
 end
 
@@ -171,7 +187,7 @@ end
 -- The payload can be secret and is not needed. The window comes back even if it was dismissed.
 function events.READY_CHECK()
     if InCombatLockdown() then return end
-    readyCheck, dismissed = true, false
+    readyCheck, dismissed, example = true, false, 0
     ns.InvalidateAuras()
     ns.Refresh()
     C_Timer.After(SOUND_DELAY, function()

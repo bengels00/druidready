@@ -7,6 +7,7 @@ local MAX_ROWS, MAX_NOTES = 10, 7
 
 local root, main
 local rows, notes = {}, {}
+local bagButton
 
 local function ClassColor(class)
     local color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -25,7 +26,13 @@ local function ShowTooltip(button)
     GameTooltip:Show()
 end
 
-local function CreateBuffButton(parent, name)
+local function ShowBagTooltip(button)
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.CLICK_BAG)
+    GameTooltip:Show()
+end
+
+local function CreateSecureButton(parent, name, showTooltip)
     local button = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
     button:SetSize(ICON, ICON)
     button:RegisterForClicks("AnyUp", "AnyDown")
@@ -35,7 +42,7 @@ local function CreateBuffButton(parent, name)
     button.time = button:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
     button.time:SetPoint("BOTTOMRIGHT", 1, 0)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    button:SetScript("OnEnter", ShowTooltip)
+    button:SetScript("OnEnter", showTooltip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     button:Hide()
     return button
@@ -51,9 +58,9 @@ local function CreateRow(index)
     row.name:SetWordWrap(false)
     row.status = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     row.status:SetPoint("RIGHT")
-    row.mark = CreateBuffButton(row, "DruidReadyMark" .. index)
+    row.mark = CreateSecureButton(row, "DruidReadyMark" .. index, ShowTooltip)
     row.mark:SetPoint("RIGHT")
-    row.thorns = CreateBuffButton(row, "DruidReadyThorns" .. index)
+    row.thorns = CreateSecureButton(row, "DruidReadyThorns" .. index, ShowTooltip)
     row.thorns:SetPoint("RIGHT", -(ICON + 4), 0)
     row:Hide()
     return row
@@ -134,16 +141,21 @@ function ns.CreateUI()
 
     for i = 1, MAX_NOTES do
         notes[i] = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        notes[i]:SetWidth(WIDTH - 2 * PADDING)
         notes[i]:SetJustifyH("LEFT")
         notes[i]:SetWordWrap(false)
+        notes[i].icon = main:CreateTexture(nil, "ARTWORK")
+        notes[i].icon:SetSize(ICON, ICON)
+        notes[i].icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        notes[i].icon:Hide()
     end
+    bagButton = CreateSecureButton(main, "DruidReadySleepingBag", ShowBagTooltip)
     for i = 1, MAX_ROWS do rows[i] = CreateRow(i) end
     main.more = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     main:Hide()
 end
 
-local function SetBuffButton(button, state, left, spellID, groupSpellID, data)
+-- Simulated buttons look real, but do nothing when clicked.
+local function SetBuffButton(button, state, left, spellID, groupSpellID, data, simulated)
     if not state or not spellID then
         button:Hide()
         return
@@ -157,9 +169,9 @@ local function SetBuffButton(button, state, left, spellID, groupSpellID, data)
     button:SetAlpha(data.outOfRange and 0.4 or 1)
 
     button:SetAttribute("unit", data.unit)
-    button:SetAttribute("type1", "spell")
+    button:SetAttribute("type1", not simulated and "spell" or nil)
     button:SetAttribute("spell1", spellID)
-    button:SetAttribute("type2", groupSpellID and "spell" or nil)
+    button:SetAttribute("type2", groupSpellID and not simulated and "spell" or nil)
     button:SetAttribute("spell2", groupSpellID)
     button:Show()
 end
@@ -168,6 +180,32 @@ local function Place(region, y)
     region:ClearAllPoints()
     region:SetPoint("TOPLEFT", main, "TOPLEFT", PADDING, -y)
     region:Show()
+end
+
+local function PlaceIcon(region, y)
+    region:ClearAllPoints()
+    region:SetPoint("TOPRIGHT", main, "TOPRIGHT", -PADDING, -y - (ROW_HEIGHT - ICON) / 2)
+    region:Show()
+end
+
+-- Returns the height of the note. Notes with an icon are as high as the rows of the members.
+local function SetNote(note, data, y, simulated)
+    local height = data.icon and ROW_HEIGHT or NOTE_HEIGHT
+    note:SetText(data.text)
+    note:SetHeight(height)
+    note:SetWidth(WIDTH - 2 * PADDING - (data.icon and ICON + 4 or 0))
+    Place(note, y)
+    note.icon:Hide()
+    if data.item then
+        bagButton.icon:SetTexture(data.icon)
+        bagButton:SetAttribute("type1", not simulated and "item" or nil)
+        bagButton:SetAttribute("item1", "item:" .. data.item)
+        PlaceIcon(bagButton, y)
+    elseif data.icon then
+        note.icon:SetTexture(data.icon)
+        PlaceIcon(note.icon, y)
+    end
+    return height
 end
 
 function ns.HideUI()
@@ -183,17 +221,21 @@ function ns.Render(result, forced)
         return
     end
 
+    local simulated, spells = result.simulated, result.spells or ns
     local y = PADDING + 20
+    -- Hiding a button for a moment would drop a click in progress, so only hide it if unused.
+    local usesBag = false
     for i, note in ipairs(notes) do
-        local text = result.notes[i]
-        if text then
-            note:SetText(text)
-            Place(note, y)
-            y = y + NOTE_HEIGHT
+        local data = result.notes[i]
+        if data then
+            y = y + SetNote(note, data, y, simulated)
+            usesBag = usesBag or data.item ~= nil
         else
             note:Hide()
+            note.icon:Hide()
         end
     end
+    if not usesBag then bagButton:Hide() end
 
     for i, row in ipairs(rows) do
         local data = result.rows[i]
@@ -201,8 +243,8 @@ function ns.Render(result, forced)
             row.name:SetText(data.name)
             row.name:SetTextColor(ClassColor(data.class))
             row.status:SetText(data.status or "")
-            SetBuffButton(row.mark, data.mark, data.markLeft, ns.markID, ns.giftID, data)
-            SetBuffButton(row.thorns, data.thorns, data.thornsLeft, ns.thornsID, nil, data)
+            SetBuffButton(row.mark, data.mark, data.markLeft, spells.markID, spells.giftID, data, simulated)
+            SetBuffButton(row.thorns, data.thorns, data.thornsLeft, spells.thornsID, nil, data, simulated)
             Place(row, y)
             y = y + ROW_HEIGHT
         else
@@ -219,9 +261,7 @@ function ns.Render(result, forced)
     end
 
     if empty then
-        notes[1]:SetText(L.READY)
-        Place(notes[1], y)
-        y = y + NOTE_HEIGHT
+        y = y + SetNote(notes[1], { text = L.READY }, y)
     end
 
     root:SetHeight(y + PADDING)
