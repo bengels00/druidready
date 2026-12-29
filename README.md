@@ -17,9 +17,12 @@ Copy the `DruidReady` folder to `World of Warcraft\_forever_\Interface\AddOns\` 
 | Mark of the Wild | on yourself | on all members |
 | Thorns | on yourself | on tanks only |
 | "Well Fed" food buff | on yourself | on yourself |
+| "Well-Rested" from the Cozy Sleeping Bag | on yourself | on yourself |
 
 - A buff is reported when it is missing or about to run out. "About to run out" means that at most 20% of its duration is left, but never more than 5 minutes.
+- If someone already has a higher rank than you can cast, it is only reported once it is gone, because the game does not let you replace it earlier.
 - Buffs you have not learned yet are not checked.
+- Well-Rested is only reported when it is missing, the sleeping bag is in your bags and off cooldown, and you are below the maximum level. It is not reported in cities and inns, where the bag cannot be used.
 - A member counts as a tank if they have the tank role, are assigned as main tank, or were marked with `/druidready tank`.
 
 ### Group
@@ -79,6 +82,7 @@ All checks and hints are on by default. Hover over an option to see what it does
 - **Only shopping in cities:** in cities and inns, only show what to buy
 - **Thorns on tanks:** Thorns on tanks in a group
 - **My food buff:** your own food buff
+- **Sleeping bag buff:** Well-Rested, if you carry the Cozy Sleeping Bag
 - **Reagents:** reagents for Rebirth and the group buff
 - **Water and mana potions:** water and mana potions before the dungeon
 - **Ready check sound:** play a sound on a ready check if something is missing

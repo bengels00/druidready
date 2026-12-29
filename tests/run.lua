@@ -93,6 +93,29 @@ Test("buffs that are not learned yet are ignored", function()
     Visible(game, false)
 end)
 
+Test("an expiring buff is only reported if the own rank can replace it", function()
+    local game, _, player = Login({}) -- knows Mark rank 2 and Thorns rank 1
+    local function State(key, id, left)
+        player.auras = { Buff(id, "any", left, 600) }
+        game.ns.InvalidateAuras()
+        return (game.ns.BuffState("player", key))
+    end
+    Equal(State("mark", 1126, 60), "expiring", "weaker Mark")
+    Equal(State("mark", 5232, 60), "expiring", "same Mark")
+    Equal(State("mark", 6756, 60), "ok", "stronger Mark")
+    Equal(State("mark", 21849, 60), "ok", "stronger Gift")
+    Equal(State("mark", 6756, 0), "missing", "stronger Mark after it ended")
+    Equal(State("thorns", 467, 60), "expiring", "same Thorns")
+    Equal(State("thorns", 782, 60), "ok", "stronger Thorns")
+    game.world.known = { [9884] = true, [21849] = true }
+    game.Fire("SPELLS_CHANGED")
+    Equal(State("mark", 21849, 60), "expiring", "Gift as strong as the own one")
+    Equal(State("mark", 9885, 60), "ok", "highest Mark")
+    game.world.known = { [9884] = true, [21850] = true }
+    game.Fire("SPELLS_CHANGED")
+    Equal(State("mark", 9885, 60), "expiring", "own Gift is as strong")
+end)
+
 -- Food buff
 
 Test("food: missing, expiring and present", function()
@@ -129,6 +152,54 @@ Test("food: reported in a dungeon and on a ready check", function()
     Visible(game, true)
     game.Fire("READY_CHECK")
     Equal(game.Sounds(), 1, "sounds")
+end)
+
+-- Sleeping bag
+
+local BAG = 211527
+local function Rested() return Buff(429959, "Well-Rested", 7000, 7200) end
+
+Test("sleeping bag: reported if it is in the bags and the buff is missing", function()
+    local game, world, player = Login({ Mark(), Thorns(), Fed() })
+    Equal(game.ns.db.sleepingBag, true, "on by default")
+    Visible(game, false, "without the bag")
+    world.items[BAG] = 1
+    game.Fire("BAG_UPDATE_DELAYED")
+    Visible(game, true, "with the bag")
+    Equal(game.Check().notes[1], "Well-Rested missing (sleeping bag)")
+    player.auras = { Mark(), Thorns(), Fed(), Rested() }
+    game.Fire("UNIT_AURA", "player")
+    Visible(game, false, "with the buff")
+    player.auras = { Mark(), Thorns(), Fed(), Buff(1, "Well-Rested", 0, 0) }
+    Equal(#game.Check().notes, 1, "notes with a perk of the same name")
+    game.ns.db.sleepingBag = false
+    game.Check()
+    Visible(game, false, "when turned off")
+end)
+
+Test("sleeping bag: silent when it cannot be used or has no benefit", function()
+    local game, world, player = Login({ Mark(), Thorns(), Fed() }, { items = { [BAG] = 1 } })
+    local function Notes(expected, when)
+        game.Check()
+        Visible(game, expected == 1, when)
+    end
+    Notes(1, "at first")
+    world.cooldowns = { [BAG] = 600 }
+    Notes(0, "on cooldown")
+    world.cooldowns[BAG] = 1
+    Notes(1, "on the global cooldown")
+    world.cooldowns = nil
+    world.instance = true
+    Notes(1, "in a dungeon")
+    world.instance = false
+    player.level = 60
+    Notes(0, "at the maximum level")
+    player.level = 59
+    world.resting, game.ns.db.hideResting = true, false
+    world.items = { [BAG] = 1, [159] = 20, [17034] = 1 }
+    Notes(0, "in an inn")
+    world.resting, world.secretAuras = false, true
+    Notes(0, "with hidden buffs")
 end)
 
 -- Group
@@ -214,14 +285,15 @@ Test("supplies: potions only matter in a group, nothing matters while questing s
     Equal(#game.Check().notes, 0, "in the dungeon")
 end)
 
-Test("all six notes fit into the window", function()
+Test("all seven notes fit into the window", function()
     local game = Login({ Mark() }, {
         group = true,
         form = 1,
         known = { [5232] = true, [20484] = true, [21850] = true },
+        items = { [BAG] = 1 },
     })
-    Equal(#game.Check().notes, 6)
-    Equal(game.frames.DruidReadyFrame.height, 28 + 6 * 16 + 8, "title, six lines and padding")
+    Equal(#game.Check().notes, 7)
+    Equal(game.frames.DruidReadyFrame.height, 28 + 7 * 16 + 8, "title, seven lines and padding")
 end)
 
 -- Secret values

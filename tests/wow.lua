@@ -131,6 +131,8 @@ function UnitIsConnected(unit) return not world.units[unit].offline end
 function UnitIsDeadOrGhost(unit) return world.units[unit].dead or false end
 function UnitIsVisible(unit) return not world.units[unit].far end
 function UnitIsPlayer() return true end
+function UnitLevel(unit) return world.units[unit].level or 30 end
+function GetMaxLevelForPlayerExpansion() return 60 end
 function UnitInParty(unit) return world.units[unit] ~= nil end
 function UnitInRaid() return nil end
 function UnitGroupRolesAssigned(unit) return world.units[unit].role or "NONE" end
@@ -161,6 +163,11 @@ C_Item = {
 }
 C_Container = {
     GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+    GetItemCooldown = function(id)
+        local left = (world.cooldowns or {})[id]
+        if left then return wow.NOW - 10, left + 10, 1 end
+        return 0, 0, 1
+    end,
     GetContainerItemID = function() return world.items[WATER] and WATER or nil end,
 }
 SOUNDKIT = { ALARM_CLOCK_WARNING_3 = 12889 }

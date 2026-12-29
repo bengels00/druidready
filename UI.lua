@@ -3,7 +3,7 @@ local L = ns.L
 
 local WIDTH, PADDING = 240, 8
 local ROW_HEIGHT, NOTE_HEIGHT, ICON = 24, 16, 20
-local MAX_ROWS, MAX_NOTES = 10, 6
+local MAX_ROWS, MAX_NOTES = 10, 7
 
 local root, main
 local rows, notes = {}, {}

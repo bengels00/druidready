@@ -9,6 +9,7 @@ local DEFAULTS = {
     consumables = true,
     readySound = true,
     food = true,
+    sleepingBag = true,
     transparency = 15, -- percent, 0 is solid
 }
 
@@ -75,6 +76,7 @@ local function RegisterOptions()
     Checkbox("hideResting", L.OPT_RESTING, L.OPT_RESTING_TIP)
     Checkbox("thorns", L.OPT_THORNS, L.OPT_THORNS_TIP)
     Checkbox("food", L.OPT_FOOD, L.OPT_FOOD_TIP)
+    Checkbox("sleepingBag", L.OPT_SLEEPINGBAG, L.OPT_SLEEPINGBAG_TIP)
     Checkbox("reagents", L.OPT_REAGENTS, L.OPT_REAGENTS_TIP)
     Checkbox("consumables", L.OPT_CONSUMABLES, L.OPT_CONSUMABLES_TIP)
     Checkbox("readySound", L.OPT_READYSOUND, L.OPT_READYSOUND_TIP)
@@ -110,7 +112,8 @@ local function PrintStatus()
     Print(("Build %s, Interface %s"):format((select(2, GetBuildInfo())), tostring((select(4, GetBuildInfo())))))
     Print(("mark=%s gift=%s thorns=%s rebirth=%s"):format(tostring(ns.markID), tostring(ns.giftID),
         tostring(ns.thornsID), tostring(ns.rebirthID)))
-    Print(("food=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")), tostring(ns.Plain(GetShapeshiftFormID())),
+    Print(("food=%s rested=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")),
+        (ns.BuffState("player", "rested")), tostring(ns.Plain(GetShapeshiftFormID())),
         tostring(C_Secrets and C_Secrets.ShouldAurasBeSecret())))
     for _, unit in ipairs(ns.GroupUnits()) do
         Print(("%s: role=%s mark=%s thorns=%s"):format(unit,

@@ -7,7 +7,14 @@ local GIFT = { 21849, 21850 }
 local THORNS = { 467, 782, 1075, 8914, 9756, 9910 }
 -- Food buffs share this name, whatever bonus the food gives.
 local WELL_FED = { 19705 }
+local SLEEPING_BAG, WELL_RESTED = 211527, 429959
 local REBIRTH = { 20484, 20739, 20742, 20747, 20748 }
+
+-- Position within the ranks. Both ranks of Gift are as strong as the two highest of Mark.
+local STRENGTH = { [21849] = 6, [21850] = 7 }
+for _, ranks in ipairs({ MARK, THORNS }) do
+    for rank, id in ipairs(ranks) do STRENGTH[id] = rank end
+end
 
 local GIFT_REAGENT = { [21849] = 17021, [21850] = 17026 }
 local REBIRTH_REAGENT = { [20484] = 17034, [20739] = 17035, [20742] = 17036, [20747] = 17037, [20748] = 17038 }
@@ -60,6 +67,7 @@ local function BuildMatcher()
     Add("mark", GIFT)
     Add("thorns", THORNS)
     Add("food", WELL_FED)
+    ids[WELL_RESTED] = "rested" -- by ID only, a Legacy perk has the same name
     return { ids = ids, names = names }
 end
 
@@ -100,6 +108,7 @@ local function ScanAuras(unit)
             local key = matcher.ids[spellID] or (name and matcher.names[name])
             if key then
                 result[key] = {
+                    strength = STRENGTH[spellID],
                     expires = Plain(aura.expirationTime) or 0,
                     duration = Plain(aura.duration) or 0,
                 }
@@ -110,6 +119,13 @@ local function ScanAuras(unit)
     return result
 end
 
+-- The game refuses to replace a buff with a weaker rank. Unknown ranks count as replaceable.
+local function IsStrongerThanOwn(key, buff)
+    if not buff.strength then return false end
+    if key == "thorns" then return buff.strength > (STRENGTH[ns.thornsID] or 0) end
+    return buff.strength > math.max(STRENGTH[ns.markID] or 0, STRENGTH[ns.giftID] or 0)
+end
+
 -- Returns "ok", "missing", "expiring" (plus seconds left) or "unknown".
 local function BuffState(unit, key)
     local auras = ScanAuras(unit)
@@ -118,7 +134,9 @@ local function BuffState(unit, key)
     if buff.expires <= 0 then return "ok" end
     local left = buff.expires - GetTime()
     if left <= 0 then return "missing" end
-    if left <= math.min(300, buff.duration * 0.2) then return "expiring", left end
+    if left <= math.min(300, buff.duration * 0.2) and not IsStrongerThanOwn(key, buff) then
+        return "expiring", left
+    end
     return "ok"
 end
 ns.BuffState = BuffState
@@ -180,6 +198,16 @@ local function ScanBags()
     return bagCache
 end
 
+-- The bag cannot be used in rested areas or while it is on cooldown, and its bonus is only experience.
+local function NeedsSleepingBag(resting)
+    if resting or C_Item.GetItemCount(SLEEPING_BAG) == 0 then return false end
+    if UnitLevel("player") >= GetMaxLevelForPlayerExpansion() then return false end
+    if BuffState("player", "rested") ~= "missing" then return false end
+    local start, duration = C_Container.GetItemCooldown(SLEEPING_BAG)
+    start, duration = Plain(start) or 0, Plain(duration) or 0
+    return start + duration - GetTime() <= 2 -- ignores the global cooldown
+end
+
 -- Shopping hints only help while a vendor is still in reach: in cities and inns, or in a
 -- group on the way to the dungeon. Inside an instance it is too late.
 local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
@@ -195,6 +223,9 @@ local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
         elseif state == "expiring" then
             notes[#notes + 1] = L.FOOD_EXPIRING:format(math.floor(left / 60), math.floor(left % 60))
         end
+    end
+    if db.sleepingBag and not notesOnly and NeedsSleepingBag(resting) then
+        notes[#notes + 1] = L.NO_RESTED
     end
     if inInstance or not (grouped or resting) then return notes end
 

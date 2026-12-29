@@ -2,6 +2,14 @@
 
 All notable changes to DruidReady, newest version first.
 
+## Unreleased
+
+### Added
+- Hint when you carry the Cozy Sleeping Bag and its Well-Rested buff is missing. Can be turned off.
+
+### Fixed
+- Mark of the Wild and Thorns of a higher rank than your own are no longer reported when they are about to run out, because the game does not let you replace them. They are reported once they are gone.
+
 ## 0.1.7 – 2026-12-28
 
 ### Changed
