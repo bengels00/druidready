@@ -17,9 +17,12 @@ Copy the `DruidReady` folder to `World of Warcraft\_forever_\Interface\AddOns\` 
 | Mark of the Wild | on yourself | on all members |
 | Thorns | on yourself | on tanks only |
 | "Well Fed" food buff | on yourself | on yourself |
+| "Well-Rested" from the Cozy Sleeping Bag | on yourself | on yourself |
 
 - A buff is reported when it is missing or about to run out. "About to run out" means that at most 20% of its duration is left, but never more than 5 minutes.
+- If someone already has a higher rank than you can cast, it is only reported once it is gone, because the game does not let you replace it earlier.
 - Buffs you have not learned yet are not checked.
+- Well-Rested is only reported when it is missing, the sleeping bag is in your bags and off cooldown, and you are below the maximum level. It is not reported in cities and inns, where the bag cannot be used.
 - A member counts as a tank if they have the tank role, are assigned as main tank, or were marked with `/druidready tank`.
 
 ### Group
@@ -38,6 +41,7 @@ These appear while you can still go shopping: in cities and inns, and in a group
 ## The window
 
 - **Left-click** a buff icon to cast the buff on that member.
+- **Left-click** the sleeping bag icon to unroll the bag. Then choose the place for it.
 - **Right-click** the Mark icon to cast Gift of the Wild, if you know it.
 - A faded icon means that the target is out of range.
 - Drag the window with the left mouse button to move it. Its position is saved.
@@ -79,11 +83,13 @@ All checks and hints are on by default. Hover over an option to see what it does
 - **Only shopping in cities:** in cities and inns, only show what to buy
 - **Thorns on tanks:** Thorns on tanks in a group
 - **My food buff:** your own food buff
+- **Sleeping bag buff:** Well-Rested, if you carry the Cozy Sleeping Bag
 - **Reagents:** reagents for Rebirth and the group buff
 - **Water and mana potions:** water and mana potions before the dungeon
 - **Ready check sound:** play a sound on a ready check if something is missing
 - **Always show the window:** a button that does the same as `/druidready show`
 - **Background transparency:** from 0% (solid) to 100% (invisible) in steps of 5, 15% by default. Text, icons and border stay visible. With the button above you can see the window while you adjust it.
+- **Simulate the window:** a button that fills the window with made-up examples, for instance for screenshots: solo, in a group and while shopping. Each click shows the next one, the last click ends the simulation. The X, a fight and a ready check also end it. The icons do nothing when clicked.
 
 ## Known limitations
 

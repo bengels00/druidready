@@ -9,12 +9,14 @@ local DEFAULTS = {
     consumables = true,
     readySound = true,
     food = true,
+    sleepingBag = true,
     transparency = 15, -- percent, 0 is solid
 }
 
 local frame = CreateFrame("Frame")
 local isDruid, forced, dismissed, pending, category = false, false, false, false, nil
 local readyCheck = false
+local example = 0 -- number of the simulated example, 0 shows the real state
 
 -- The game plays its own ready check sound first.
 local SOUND_DELAY = 1
@@ -33,7 +35,9 @@ end
 function ns.Refresh()
     if not isDruid or InCombatLockdown() then return end
     ns.CreateUI()
-    if ShouldShow() then
+    if example > 0 then
+        ns.Render(ns.Examples()[example], true)
+    elseif ShouldShow() then
         local notesOnly = not forced and not readyCheck and ns.db.hideResting and IsResting()
         return ns.Render(ns.Evaluate(ns.db, notesOnly), forced)
     else
@@ -52,14 +56,23 @@ local function QueueRefresh()
 end
 
 function ns.Dismiss()
-    forced, dismissed = false, true
+    forced, dismissed, example = false, true, 0
     ns.HideUI()
 end
 
 local function ToggleWindow()
     if InCombatLockdown() then return Print(L.COMBAT) end
-    forced, dismissed = not forced, false
+    forced, dismissed, example = not forced, false, 0
     Print(forced and L.PREVIEW_ON or L.PREVIEW_OFF)
+    ns.Refresh()
+end
+
+-- Each click shows the next example, the one after the last returns to the real state.
+local function Simulate()
+    if InCombatLockdown() then return Print(L.COMBAT) end
+    local count = #ns.Examples()
+    example = (example + 1) % (count + 1)
+    Print(example > 0 and L.SIMULATE_ON:format(example, count) or L.SIMULATE_OFF)
     ns.Refresh()
 end
 
@@ -75,12 +88,16 @@ local function RegisterOptions()
     Checkbox("hideResting", L.OPT_RESTING, L.OPT_RESTING_TIP)
     Checkbox("thorns", L.OPT_THORNS, L.OPT_THORNS_TIP)
     Checkbox("food", L.OPT_FOOD, L.OPT_FOOD_TIP)
+    Checkbox("sleepingBag", L.OPT_SLEEPINGBAG, L.OPT_SLEEPINGBAG_TIP)
     Checkbox("reagents", L.OPT_REAGENTS, L.OPT_REAGENTS_TIP)
     Checkbox("consumables", L.OPT_CONSUMABLES, L.OPT_CONSUMABLES_TIP)
     Checkbox("readySound", L.OPT_READYSOUND, L.OPT_READYSOUND_TIP)
 
-    SettingsPanel:GetLayout(category):AddInitializer(
-        CreateSettingsButtonInitializer(L.OPT_SHOW, L.OPT_SHOW_BUTTON, ToggleWindow, L.OPT_SHOW_TIP, true))
+    local function Button(label, text, click, tooltip)
+        SettingsPanel:GetLayout(category):AddInitializer(
+            CreateSettingsButtonInitializer(label, text, click, tooltip, true))
+    end
+    Button(L.OPT_SHOW, L.OPT_SHOW_BUTTON, ToggleWindow, L.OPT_SHOW_TIP)
 
     local transparency = Settings.RegisterAddOnSetting(category, "DRUIDREADY_TRANSPARENCY", "transparency", ns.db,
         Settings.VarType.Number, L.OPT_TRANSPARENCY, DEFAULTS.transparency)
@@ -90,6 +107,7 @@ local function RegisterOptions()
         return L.PERCENT:format(value)
     end)
     Settings.CreateSlider(category, transparency, slider, L.OPT_TRANSPARENCY_TIP)
+    Button(L.OPT_SIMULATE, L.OPT_SIMULATE_BUTTON, Simulate, L.OPT_SIMULATE_TIP)
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -110,11 +128,16 @@ local function PrintStatus()
     Print(("Build %s, Interface %s"):format((select(2, GetBuildInfo())), tostring((select(4, GetBuildInfo())))))
     Print(("mark=%s gift=%s thorns=%s rebirth=%s"):format(tostring(ns.markID), tostring(ns.giftID),
         tostring(ns.thornsID), tostring(ns.rebirthID)))
-    Print(("food=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")), tostring(ns.Plain(GetShapeshiftFormID())),
+    Print(("food=%s rested=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")),
+        (ns.BuffState("player", "rested")), tostring(ns.Plain(GetShapeshiftFormID())),
         tostring(C_Secrets and C_Secrets.ShouldAurasBeSecret())))
+    local restrictions, secrecy = ns.DescribeSecrecy()
+    Print(restrictions)
+    Print(secrecy)
     for _, unit in ipairs(ns.GroupUnits()) do
-        Print(("%s: role=%s mark=%s thorns=%s"):format(unit,
-            tostring(ns.Plain(UnitGroupRolesAssigned(unit))), (ns.BuffState(unit, "mark")), (ns.BuffState(unit, "thorns"))))
+        Print(("%s: role=%s combat=%s mark=%s thorns=%s"):format(unit,
+            tostring(ns.Plain(UnitGroupRolesAssigned(unit))), tostring(ns.Plain(UnitAffectingCombat(unit))),
+            (ns.BuffState(unit, "mark")), (ns.BuffState(unit, "thorns"))))
     end
 end
 
@@ -155,7 +178,7 @@ function events.PLAYER_LOGIN()
 end
 
 function events.PLAYER_REGEN_DISABLED()
-    readyCheck = false
+    readyCheck, example = false, 0
     ns.StopMoving()
 end
 
@@ -168,7 +191,7 @@ end
 -- The payload can be secret and is not needed. The window comes back even if it was dismissed.
 function events.READY_CHECK()
     if InCombatLockdown() then return end
-    readyCheck, dismissed = true, false
+    readyCheck, dismissed, example = true, false, 0
     ns.InvalidateAuras()
     ns.Refresh()
     C_Timer.After(SOUND_DELAY, function()

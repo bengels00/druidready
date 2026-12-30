@@ -93,6 +93,29 @@ Test("buffs that are not learned yet are ignored", function()
     Visible(game, false)
 end)
 
+Test("an expiring buff is only reported if the own rank can replace it", function()
+    local game, _, player = Login({}) -- knows Mark rank 2 and Thorns rank 1
+    local function State(key, id, left)
+        player.auras = { Buff(id, "any", left, 600) }
+        game.ns.InvalidateAuras()
+        return (game.ns.BuffState("player", key))
+    end
+    Equal(State("mark", 1126, 60), "expiring", "weaker Mark")
+    Equal(State("mark", 5232, 60), "expiring", "same Mark")
+    Equal(State("mark", 6756, 60), "ok", "stronger Mark")
+    Equal(State("mark", 21849, 60), "ok", "stronger Gift")
+    Equal(State("mark", 6756, 0), "missing", "stronger Mark after it ended")
+    Equal(State("thorns", 467, 60), "expiring", "same Thorns")
+    Equal(State("thorns", 782, 60), "ok", "stronger Thorns")
+    game.world.known = { [9884] = true, [21849] = true }
+    game.Fire("SPELLS_CHANGED")
+    Equal(State("mark", 21849, 60), "expiring", "Gift as strong as the own one")
+    Equal(State("mark", 9885, 60), "ok", "highest Mark")
+    game.world.known = { [9884] = true, [21850] = true }
+    game.Fire("SPELLS_CHANGED")
+    Equal(State("mark", 9885, 60), "expiring", "own Gift is as strong")
+end)
+
 -- Food buff
 
 Test("food: missing, expiring and present", function()
@@ -101,9 +124,9 @@ Test("food: missing, expiring and present", function()
     Visible(game, true, "without food")
     local notes = game.Check().notes
     Equal(#notes, 1)
-    Equal(notes[1], "Food buff missing")
+    Equal(notes[1].text, "Food buff missing")
     player.auras = { Mark(), Thorns(), Fed(150) }
-    Equal(game.Check().notes[1], "Food buff ends in 2:30")
+    Equal(game.Check().notes[1].text, "Food buff ends in 2:30")
     player.auras = { Mark(), Thorns(), Fed() }
     game.Check()
     Visible(game, false, "with food")
@@ -129,6 +152,83 @@ Test("food: reported in a dungeon and on a ready check", function()
     Visible(game, true)
     game.Fire("READY_CHECK")
     Equal(game.Sounds(), 1, "sounds")
+end)
+
+-- Sleeping bag
+
+local BAG = 211527
+local function Rested() return Buff(429959, "Well-Rested", 7000, 7200) end
+
+Test("sleeping bag: reported if it is in the bags and the buff is missing", function()
+    local game, world, player = Login({ Mark(), Thorns(), Fed() })
+    Equal(game.ns.db.sleepingBag, true, "on by default")
+    Visible(game, false, "without the bag")
+    world.items[BAG] = 1
+    game.Fire("BAG_UPDATE_DELAYED")
+    Visible(game, true, "with the bag")
+    Equal(game.Check().notes[1].text, "Well-Rested missing (sleeping bag)")
+    player.auras = { Mark(), Thorns(), Fed(), Rested() }
+    game.Fire("UNIT_AURA", "player")
+    Visible(game, false, "with the buff")
+    player.auras = { Mark(), Thorns(), Fed(), Buff(1, "Well-Rested", 0, 0) }
+    Equal(#game.Check().notes, 1, "notes with a perk of the same name")
+    local button = game.frames.DruidReadySleepingBag
+    Equal(button.shown, true, "button")
+    Equal(button.attributes.type1, "item")
+    Equal(button.attributes.item1, "item:" .. BAG)
+    Equal(button.icon.texture, "item icon " .. BAG)
+    button.scripts.OnEnter(button)
+    button.Hide = function() error("the button was hidden while in use") end
+    game.Tick()
+    button.Hide = nil
+    game.ns.db.sleepingBag = false
+    game.Check()
+    Visible(game, false, "when turned off")
+    game.Command("show")
+    Equal(button.shown, false, "button when turned off")
+end)
+
+Test("notes: the icons follow their notes", function()
+    local game, world, player = Login({ Mark(), Thorns() }, { items = { [BAG] = 1 } })
+    local function Icons()
+        local found = {}
+        for i, note in ipairs(game.Check().notes) do found[i] = tostring(note.icon) end
+        return table.concat(found, ", ")
+    end
+    Equal(Icons(), "spell icon 1248406, item icon " .. BAG)
+    player.auras = { Mark(), Thorns(), Fed(150) }
+    Equal(Icons(), "spell icon 1248406, item icon " .. BAG, "with food that is about to end")
+    player.auras = { Mark(), Thorns(), Fed() }
+    Equal(Icons(), "item icon " .. BAG, "with food")
+    world.resting, world.items = true, { [159] = 3, [17034] = 1 }
+    game.ns.db.hideResting = false
+    Equal(Icons(), "nil", "for shopping hints")
+    Equal(game.frames.DruidReadySleepingBag.shown, false, "button")
+end)
+
+Test("sleeping bag: silent when it cannot be used or has no benefit", function()
+    local game, world, player = Login({ Mark(), Thorns(), Fed() }, { items = { [BAG] = 1 } })
+    local function Notes(expected, when)
+        game.Check()
+        Visible(game, expected == 1, when)
+    end
+    Notes(1, "at first")
+    world.cooldowns = { [BAG] = 600 }
+    Notes(0, "on cooldown")
+    world.cooldowns[BAG] = 1
+    Notes(1, "on the global cooldown")
+    world.cooldowns = nil
+    world.instance = true
+    Notes(1, "in a dungeon")
+    world.instance = false
+    player.level = 60
+    Notes(0, "at the maximum level")
+    player.level = 59
+    world.resting, game.ns.db.hideResting = true, false
+    world.items = { [BAG] = 1, [159] = 20, [17034] = 1 }
+    Notes(0, "in an inn")
+    world.resting, world.secretAuras = false, true
+    Notes(0, "with hidden buffs")
 end)
 
 -- Group
@@ -159,7 +259,7 @@ Test("group: rows are sorted and Thorns go to the tank", function()
     Equal(rows[4].outOfRange, true)
     Equal(game.frames.DruidReadyMark4.attributes.spell2, 21850, "right click")
     Equal(#result.notes, 1, "notes in the dungeon")
-    Equal(result.notes[1], "You are in a combat form")
+    Equal(result.notes[1].text, "You are in a combat form")
     world.instance = false
     Equal(#game.Check().notes, 3, "notes before the dungeon")
 end)
@@ -199,7 +299,7 @@ Test("supplies: hints in the city until everything is bought", function()
     local result = game.ns.Evaluate(game.ns.db, true)
     Equal(#result.rows, 0)
     Equal(#result.notes, 2, "seed and water")
-    Equal(result.notes[2], "Little to drink: 3")
+    Equal(result.notes[2].text, "Little to drink: 3")
     world.items = STOCKED
     game.Fire("BAG_UPDATE_DELAYED")
     Visible(game, false, "after shopping")
@@ -214,14 +314,15 @@ Test("supplies: potions only matter in a group, nothing matters while questing s
     Equal(#game.Check().notes, 0, "in the dungeon")
 end)
 
-Test("all six notes fit into the window", function()
+Test("all seven notes fit into the window", function()
     local game = Login({ Mark() }, {
         group = true,
         form = 1,
         known = { [5232] = true, [20484] = true, [21850] = true },
+        items = { [BAG] = 1 },
     })
-    Equal(#game.Check().notes, 6)
-    Equal(game.frames.DruidReadyFrame.height, 28 + 6 * 16 + 8, "title, six lines and padding")
+    Equal(#game.Check().notes, 7)
+    Equal(game.frames.DruidReadyFrame.height, 28 + 5 * 16 + 2 * 24 + 8, "title, five lines, two with icons and padding")
 end)
 
 -- Secret values
@@ -286,6 +387,18 @@ end)
 Test("commands run without errors", function()
     local game = Login({})
     for _, command in ipairs({ "", "status", "reset", "nonsense", "show", " SHOW " }) do game.Command(command) end
+end)
+
+Test("status: names the reasons for hidden buffs", function()
+    local game = Login({}, { known = { [5232] = true } })
+    Equal((game.ns.DescribeSecrecy()), "restrictions=none")
+    game.world.secretAuras = true
+    game.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    local restrictions, secrecy = game.ns.DescribeSecrecy()
+    Equal(restrictions, "restrictions=Combat,Map")
+    Equal(secrecy, "secrecy: mark=2 gift=2 food=2 rested=2", "without Thorns")
+    game.Command("status")
+    Says(game, "player: role=HEALER combat=nil mark=unknown thorns=unknown")
 end)
 
 -- Ready check
@@ -419,6 +532,67 @@ Test("options: the button does the same as the show command", function()
     Visible(game, false, "after a click in combat")
 end)
 
+Test("simulation: each click shows the next example, then the real state", function()
+    -- Mounted and without any spells, so the real window would be empty and hidden.
+    local game = Login({}, { known = {}, mounted = true })
+    local mark, bag = game.frames.DruidReadyMark1, game.frames.DruidReadySleepingBag
+    local function Click(message, visible)
+        game.simulate.click()
+        Says(game, message)
+        game.Tick()
+        Visible(game, visible, message)
+    end
+    Visible(game, false, "before")
+    Click("Example 1 of 3", true)
+    Equal(mark.shown, true, "Mark, solo")
+    Equal(mark.attributes.type1, nil, "left click on Mark")
+    Equal(mark.attributes.type2, nil, "right click on Mark")
+    Equal(bag.shown, true, "sleeping bag")
+    Equal(bag.attributes.type1, nil, "click on the sleeping bag")
+    Click("Example 2 of 3", true)
+    Equal(bag.shown, false, "sleeping bag in a group")
+    Equal(game.frames.DruidReadyThorns3.shown, true, "Thorns on the tank")
+    Click("Example 3 of 3", true)
+    Equal(mark.parent.shown, false, "rows while shopping")
+    Click("Simulation ended", false)
+end)
+
+Test("simulation: the icons work again afterwards", function()
+    local game = Login({}, { items = { [BAG] = 1 } })
+    local mark, bag = game.frames.DruidReadyMark1, game.frames.DruidReadySleepingBag
+    game.simulate.click()
+    Equal(mark.attributes.type1, nil, "Mark while simulated")
+    game.Command("show")
+    Equal(mark.attributes.type1, "spell", "Mark")
+    Equal(mark.attributes.unit, "player")
+    Equal(bag.attributes.type1, "item", "sleeping bag")
+end)
+
+Test("simulation: ends with the X, a fight and a ready check", function()
+    local game, world = Login({ Mark(), Thorns(), Fed() }, { items = STOCKED })
+    local function Simulated(when)
+        game.simulate.click()
+        Says(game, "Example 1 of 3")
+        Visible(game, true, when)
+    end
+    Simulated("before the X")
+    game.ns.Dismiss()
+    game.Tick()
+    Visible(game, false, "after the X")
+    Simulated("before the fight")
+    game.Fire("PLAYER_REGEN_DISABLED")
+    world.combat = true
+    game.simulate.click()
+    Says(game, "Not possible in combat")
+    world.combat = false
+    game.Fire("PLAYER_REGEN_ENABLED")
+    Visible(game, false, "after the fight")
+    Simulated("before the ready check")
+    game.Fire("READY_CHECK")
+    Visible(game, false, "after the ready check")
+    Equal(game.Sounds(), 0, "sounds")
+end)
+
 Test("options: names fit into the menu, checkboxes explain themselves", function()
     local MAX_LENGTH = 28 -- the menu cuts off after about 30 characters
     for _, locale in ipairs({ "enUS", "deDE" }) do
@@ -428,6 +602,7 @@ Test("options: names fit into the menu, checkboxes explain themselves", function
             Equal(length <= MAX_LENGTH, true, ("%q (%s) fits"):format(label, locale))
         end
         Fits(game.button.label)
+        Fits(game.simulate.label)
         for key, setting in pairs(game.settings) do
             Fits(setting.label)
             if key ~= "transparency" then
