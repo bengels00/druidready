@@ -2,7 +2,7 @@
 
 All notable changes to DruidReady, newest version first.
 
-## Unreleased
+## 0.1.8 – 2026-12-30
 
 ### Added
 - Hint when you carry the Cozy Sleeping Bag and its Well-Rested buff is missing. Click its icon to unroll the bag. Can be turned off.
