@@ -2,7 +2,7 @@
 ## Title: DruidReady
 ## Notes: Ready check for druids before the pull: missing Mark of the Wild and Thorns, reagents.
 ## Notes-deDE: Bereitschaftscheck für Druiden vor dem Pull: fehlendes Mal der Wildnis, Dornen, Reagenzien.
-## Version: 0.1.7
+## Version: 0.1.8
 ## Category: Druid
 ## IconTexture: Interface\Icons\Spell_Nature_Regeneration
 ## SavedVariables: DruidReadyDB
