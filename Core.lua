@@ -131,9 +131,13 @@ local function PrintStatus()
     Print(("food=%s rested=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")),
         (ns.BuffState("player", "rested")), tostring(ns.Plain(GetShapeshiftFormID())),
         tostring(C_Secrets and C_Secrets.ShouldAurasBeSecret())))
+    local restrictions, secrecy = ns.DescribeSecrecy()
+    Print(restrictions)
+    Print(secrecy)
     for _, unit in ipairs(ns.GroupUnits()) do
-        Print(("%s: role=%s mark=%s thorns=%s"):format(unit,
-            tostring(ns.Plain(UnitGroupRolesAssigned(unit))), (ns.BuffState(unit, "mark")), (ns.BuffState(unit, "thorns"))))
+        Print(("%s: role=%s combat=%s mark=%s thorns=%s"):format(unit,
+            tostring(ns.Plain(UnitGroupRolesAssigned(unit))), tostring(ns.Plain(UnitAffectingCombat(unit))),
+            (ns.BuffState(unit, "mark")), (ns.BuffState(unit, "thorns"))))
     end
 end
 

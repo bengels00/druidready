@@ -131,6 +131,7 @@ function UnitClass(unit) return "class", world.units[unit].class or "MAGE", 0 en
 function UnitIsConnected(unit) return not world.units[unit].offline end
 function UnitIsDeadOrGhost(unit) return world.units[unit].dead or false end
 function UnitIsVisible(unit) return not world.units[unit].far end
+function UnitAffectingCombat() return wow.SECRET end
 function UnitIsPlayer() return true end
 function UnitLevel(unit) return world.units[unit].level or 30 end
 function GetMaxLevelForPlayerExpansion() return 60 end
@@ -147,7 +148,16 @@ C_UnitAuras = {
         return (world.units[unit].auras or {})[index]
     end,
 }
-C_Secrets = { ShouldAurasBeSecret = function() return world.secretAuras or false end }
+C_Secrets = {
+    ShouldAurasBeSecret = function() return world.secretAuras or false end,
+    GetSpellAuraSecrecy = function(id) assert(id) return 2 end,
+}
+Enum = { AddOnRestrictionType = { Combat = 0, Encounter = 1, Map = 4 } }
+C_RestrictedActions = {
+    IsAddOnRestrictionActive = function(restriction)
+        return world.secretAuras and restriction ~= Enum.AddOnRestrictionType.Encounter or false
+    end,
+}
 
 -- Spells, items and sounds
 

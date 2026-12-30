@@ -91,6 +91,24 @@ local function AurasAreSecret()
     return C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret()
 end
 
+-- For the diagnostics: why buffs are hidden right now, and whether the game always (1), never (0)
+-- or only sometimes (2) hides each of them.
+function ns.DescribeSecrecy()
+    local active, levels = {}, {}
+    for name, restriction in pairs(Enum.AddOnRestrictionType) do
+        if C_RestrictedActions.IsAddOnRestrictionActive(restriction) then active[#active + 1] = name end
+    end
+    table.sort(active)
+    for _, spell in ipairs({ { "mark", ns.markID }, { "gift", GIFT[1] }, { "thorns", ns.thornsID },
+        { "food", FOOD_ICON_SPELL }, { "rested", WELL_RESTED } }) do
+        if spell[2] then
+            levels[#levels + 1] = spell[1] .. "=" .. tostring(Plain(C_Secrets.GetSpellAuraSecrecy(spell[2])))
+        end
+    end
+    return ("restrictions=%s"):format(#active > 0 and table.concat(active, ",") or "none"),
+        "secrecy: " .. table.concat(levels, " ")
+end
+
 -- { known = bool, mark = { expires, duration }, thorns = { ... }, food = { ... } }
 local function ScanAuras(unit)
     local cached = auraCache[unit]

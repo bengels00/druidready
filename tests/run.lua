@@ -389,6 +389,18 @@ Test("commands run without errors", function()
     for _, command in ipairs({ "", "status", "reset", "nonsense", "show", " SHOW " }) do game.Command(command) end
 end)
 
+Test("status: names the reasons for hidden buffs", function()
+    local game = Login({}, { known = { [5232] = true } })
+    Equal((game.ns.DescribeSecrecy()), "restrictions=none")
+    game.world.secretAuras = true
+    game.Fire("ADDON_RESTRICTION_STATE_CHANGED")
+    local restrictions, secrecy = game.ns.DescribeSecrecy()
+    Equal(restrictions, "restrictions=Combat,Map")
+    Equal(secrecy, "secrecy: mark=2 gift=2 food=2 rested=2", "without Thorns")
+    game.Command("status")
+    Says(game, "player: role=HEALER combat=nil mark=unknown thorns=unknown")
+end)
+
 -- Ready check
 
 local function PartyWithMissingMark(world)
