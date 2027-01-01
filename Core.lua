@@ -128,6 +128,9 @@ local function PrintStatus()
     Print(("Build %s, Interface %s"):format((select(2, GetBuildInfo())), tostring((select(4, GetBuildInfo())))))
     Print(("mark=%s gift=%s thorns=%s rebirth=%s"):format(tostring(ns.markID), tostring(ns.giftID),
         tostring(ns.thornsID), tostring(ns.rebirthID)))
+    Print(("needsReagents=%s economyBroken=%s rebirthUsable=%s"):format(tostring(ns.NeedsReagents()),
+        tostring(ns.IsEconomyBroken()),
+        tostring(ns.rebirthID and ns.Plain((C_Spell.IsSpellUsable(ns.rebirthID))))))
     Print(("food=%s rested=%s form=%s secretAuras=%s"):format((ns.BuffState("player", "food")),
         (ns.BuffState("player", "rested")), tostring(ns.Plain(GetShapeshiftFormID())),
         tostring(C_Secrets and C_Secrets.ShouldAurasBeSecret())))

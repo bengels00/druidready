@@ -164,6 +164,10 @@ C_RestrictedActions = {
 C_Spell = {
     GetSpellName = function(id) return SPELL_NAMES[id] or "spell " .. id end,
     GetSpellTexture = function(id) return "spell icon " .. id, 1 end,
+    IsSpellUsable = function(id)
+        assert(id)
+        return not (world.unusable or world.noMana), world.noMana or false
+    end,
     IsSpellInRange = function(_, unit) return world.units[unit].range end,
 }
 C_SpellBook = { IsSpellKnown = function(id) return world.known[id] or false end }
