@@ -2,7 +2,7 @@
 
 All notable changes to DruidReady, newest version first.
 
-## Unreleased
+## 0.1.9 – 2027-01-02
 
 ### Added
 - Hint when the Legacy talent Reagent Economy has stopped working, which can happen after a death. Logging in again restores it.
