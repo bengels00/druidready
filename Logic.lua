@@ -20,6 +20,9 @@ end
 local GIFT_REAGENT = { [21849] = 17021, [21850] = 17026 }
 local REBIRTH_REAGENT = { [20484] = 17034, [20739] = 17035, [20742] = 17036, [20747] = 17037, [20748] = 17038 }
 
+local REAGENT_ECONOMY = 1262636 -- Legacy talent, druid spells need no reagents
+local BROKEN_AFTER = 3 -- seconds, a short stun or a loading screen is no reason for a hint
+
 local MANA_POTIONS = { 2455, 3385, 3827, 6149, 13443, 13444 }
 local DRINK_SPELLS = { 430, 431, 432, 1133, 1135, 1137, 22734 }
 
@@ -51,6 +54,44 @@ function ns.UpdateSpells()
     ns.giftID = HighestKnown(GIFT)
     ns.thornsID = HighestKnown(THORNS)
     ns.rebirthID = HighestKnown(REBIRTH)
+end
+
+function ns.NeedsReagents()
+    return not C_SpellBook.IsSpellKnown(REAGENT_ECONOMY)
+end
+
+-- After a death the game can forget the effect of Reagent Economy until the next login.
+-- Then the spells are not usable without their reagents, although the talent is known.
+local unusableSince
+local economyBroken = false
+function ns.IsEconomyBroken()
+    if ns.NeedsReagents() then
+        unusableSince, economyBroken = nil, false
+        return false
+    end
+    -- In a form, on a mount or without enough mana the spells are not usable either.
+    -- That says nothing about the talent, so the last result stays.
+    if IsMounted() or UnitIsDeadOrGhost("player") or GetShapeshiftFormID() ~= nil then
+        unusableSince = nil
+        return economyBroken
+    end
+    local unusable = false
+    for _, id in pairs({ rebirth = ns.rebirthID, gift = ns.giftID }) do
+        local usable, noMana = C_Spell.IsSpellUsable(id)
+        usable, noMana = Plain(usable), Plain(noMana)
+        if usable == nil or noMana ~= false then
+            unusableSince = nil
+            return economyBroken
+        end
+        if not usable then unusable = true end
+    end
+    if unusable then
+        unusableSince = unusableSince or GetTime()
+        if GetTime() - unusableSince >= BROKEN_AFTER then economyBroken = true end
+    else
+        unusableSince, economyBroken = nil, false
+    end
+    return economyBroken
 end
 
 -- Aura matching works by ID and by localized name, so ranks missing above still count.
@@ -251,9 +292,11 @@ local function BuildNotes(db, grouped, inInstance, resting, notesOnly)
     if db.sleepingBag and not notesOnly and NeedsSleepingBag(resting) then
         Add(L.NO_RESTED, C_Item.GetItemIconByID(SLEEPING_BAG), SLEEPING_BAG)
     end
+    -- Logging in again helps inside a dungeon, too.
+    if db.reagents and (grouped or resting) and ns.IsEconomyBroken() then Add(L.ECONOMY_BROKEN) end
     if inInstance or not (grouped or resting) then return notes end
 
-    if db.reagents then
+    if db.reagents and ns.NeedsReagents() then
         local seed = ns.rebirthID and REBIRTH_REAGENT[ns.rebirthID]
         if seed and C_Item.GetItemCount(seed) == 0 then
             Add(L.NO_SEED:format(ItemName(seed)))

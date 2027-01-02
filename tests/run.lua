@@ -305,6 +305,73 @@ Test("supplies: hints in the city until everything is bought", function()
     Visible(game, false, "after shopping")
 end)
 
+Test("supplies: no reagents needed with Reagent Economy", function()
+    local game, world = Login({}, {
+        resting = true,
+        items = { [159] = 20 },
+        known = { [5232] = true, [21850] = true, [467] = true, [20748] = true },
+    })
+    local function Notes() return #game.ns.Evaluate(game.ns.db, true).notes end
+    Equal(Notes(), 2, "seed and berry")
+    world.known[1262636] = true
+    Equal(Notes(), 0, "hints with the talent")
+    game.Tick()
+    Visible(game, false, "with the talent")
+    world.items = {}
+    game.Fire("BAG_UPDATE_DELAYED")
+    Equal(Notes(), 1, "water is still needed")
+    world.known[1262636] = nil
+    Equal(Notes(), 3, "after unlearning the talent")
+end)
+
+Test("supplies: reports when Reagent Economy has stopped working", function()
+    local game, world, player = Login({ Mark(), Thorns(), Fed() }, {
+        group = true,
+        instance = true,
+        known = { [5232] = true, [21850] = true, [467] = true, [20748] = true, [1262636] = true },
+    })
+    local start = wow.NOW
+    local function Hint(expected, when)
+        local found = false
+        for _, note in ipairs(game.ns.Evaluate(game.ns.db).notes) do
+            if note.text:find("Reagent Economy", 1, true) then found = true end
+        end
+        Equal(found, expected, "hint " .. when)
+    end
+    -- Checks at once and again some seconds later.
+    local function Later(expected, when)
+        game.ns.Evaluate(game.ns.db)
+        wow.NOW = wow.NOW + 5
+        Hint(expected, when)
+    end
+    Later(false, "while it works")
+    world.noMana = true
+    Later(false, "without mana")
+    world.noMana, world.unusable = nil, true
+    world.form = 3
+    Later(false, "in travel form")
+    world.form, world.mounted = nil, true
+    Later(false, "on a mount")
+    world.mounted, player.dead = nil, true
+    Later(false, "while dead")
+    player.dead = nil
+    Hint(false, "right after the resurrection")
+    Later(true, "after some seconds")
+    world.form = 3
+    Later(true, "after changing the form")
+    world.form = nil
+    game.ns.db.reagents = false
+    Hint(false, "with the option turned off")
+    game.ns.db.reagents = true
+    world.group = false
+    Hint(false, "solo")
+    world.group, world.unusable = true, false
+    Hint(false, "once it works again")
+    world.unusable, world.known[1262636] = true, nil
+    Later(false, "without the talent")
+    wow.NOW = start
+end)
+
 Test("supplies: potions only matter in a group, nothing matters while questing solo", function()
     local game, world = Login({ Mark(), Fed() }, { items = { [17034] = 1 } })
     Equal(#game.Check().notes, 0, "solo")

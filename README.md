@@ -30,12 +30,16 @@ Copy the `DruidReady` folder to `World of Warcraft\_forever_\Interface\AddOns\` 
 - Members who are dead, offline or too far away are listed with their status.
 - If you have the healer role and are in a combat form (cat, bear, moonkin), a hint appears.
 
+### Reagent Economy
+
+The Legacy talent Reagent Economy removes the reagent costs of your spells, but it can stop working after a death. A hint then asks you to log in again. It appears in a group, also inside a dungeon, and in cities and inns. The addon notices it only in your normal form, off the mount and with enough mana.
+
 ### Shopping hints
 
 These appear while you can still go shopping: in cities and inns, and in a group outside of instances. There are none inside a dungeon.
 
 - **Water:** fewer than 10 drinks in your bags
-- **Reagents:** no reagent for Rebirth or for the group buff (Gift of the Wild), each matching the highest rank you know
+- **Reagents:** no reagent for Rebirth or for the group buff (Gift of the Wild), each matching the highest rank you know. Not shown if you have the Legacy talent Reagent Economy, which removes the reagent costs.
 - **Mana potions:** none in your bags, only in a group
 
 ## The window
